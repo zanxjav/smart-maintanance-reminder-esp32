@@ -138,17 +138,99 @@ body {
   transform: scale(0.92);
 }
 
+.brand-logo-box {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.4);
+  flex-shrink: 0;
+}
+
 .app-title {
-  font-size: 1.18rem;
+  font-size: clamp(0.92rem, 3.5vw, 1.15rem);
   font-weight: 800;
   color: #ffffff;
   letter-spacing: -0.3px;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 230px;
+}
+
+.app-subtitle {
+  font-size: 0.68rem;
+  color: #94a3b8;
+  font-weight: 500;
+  display: block;
+  margin-top: 2px;
 }
 
 .nav-right {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.datetime-mini-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.32rem 0.65rem;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+.mode-live-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.btn-action-corner {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #cbd5e1;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-action-corner:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.btn-action-corner.orange {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+}
+
+.btn-action-corner.orange:hover {
+  background: rgba(245, 158, 11, 0.28);
+}
+
+.box-bottom-desc {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  margin-top: 0.45rem;
 }
 
 .connection-status-btn {
@@ -579,6 +661,12 @@ body {
   text-decoration: underline;
 }
 
+.speed-limit-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
 /* ==========================================================================
    FLASH TEST DIAGNOSTIC CARD (LAMPU OREN / WARNING INDICATOR)
    ========================================================================== */
@@ -856,117 +944,417 @@ body {
 
 
 /* ==========================================================================
-   OLED DISPLAY MODE CONTROLLER CARD (ESP32 LCD HUD)
+   PENGATURAN MODE LAYAR OLED (3 MODE GRID)
    ========================================================================== */
-.oled-mode-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-card);
-  border-radius: var(--radius-md);
-  padding: 0.9rem 1.05rem;
+.oled-control-section {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  margin-top: 0.75rem;
-  transition: all 0.2s ease;
-  box-shadow: var(--shadow-sm);
 }
 
-.oled-mode-header {
+.oled-mode-3grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 540px) {
+  .oled-mode-3grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.oled-mode-option-card {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 0.85rem 0.95rem;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  user-select: none;
+}
+
+.oled-mode-option-card:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.22);
+  transform: translateY(-2px);
+}
+
+.oled-mode-option-card.active {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.2) 0%, rgba(19, 27, 46, 0.95) 100%);
+  border-color: #38bdf8;
+  box-shadow: 0 4px 18px rgba(2, 132, 199, 0.35);
+}
+
+.mode-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.oled-mode-title-group {
+.mode-icon-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  justify-content: center;
 }
 
-.oled-icon-box {
-  width: 36px;
-  height: 36px;
+.mode-icon-circle svg {
+  width: 17px;
+  height: 17px;
+}
+
+.mode-icon-circle.purple { background: rgba(168, 85, 247, 0.18); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
+.mode-icon-circle.blue   { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+.mode-icon-circle.green  { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+
+.mode-radio-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  transition: all 0.2s ease;
+}
+
+.oled-mode-option-card.active .mode-radio-dot {
+  border-color: #38bdf8;
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+}
+
+.mode-card-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.mode-card-desc {
+  font-size: 0.74rem;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+
+.oled-mode-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: rgba(2, 132, 199, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.2);
   border-radius: 10px;
-  background: rgba(56, 189, 248, 0.12);
-  color: #38bdf8;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.76rem;
+  color: #bae6fd;
+}
+
+.oled-mode-status-icon {
+  font-size: 1rem;
+}
+
+/* ==========================================================================
+   DIAGNOSTIK LAMPU (TES DUAL LED: TERANG 3S + 5X DETAK JANTUNG)
+   ========================================================================== */
+.lamp-test-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lamp-test-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.06) 0%, rgba(19, 27, 46, 0.95) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: var(--radius-md);
+  padding: 1.1rem 1.25rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.lamp-dual-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 1.2rem 1.5rem;
+}
+
+.lamp-preview-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  text-align: center;
+}
+
+.lamp-bulb {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.25s ease;
+  box-sizing: border-box;
+}
+
+.lamp-bulb.green {
+  background: radial-gradient(circle, #22c55e 25%, rgba(34, 197, 94, 0.2) 75%, transparent 100%);
+  border: 2px solid #22c55e;
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.45);
+}
+
+.lamp-bulb.orange {
+  background: radial-gradient(circle, #f97316 25%, rgba(249, 115, 22, 0.2) 75%, transparent 100%);
+  border: 2px solid #f97316;
+  box-shadow: 0 0 16px rgba(249, 115, 22, 0.45);
+}
+
+.lamp-filament {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  opacity: 0.9;
+}
+
+.lamp-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.lamp-sub-label {
+  font-size: 0.68rem;
+  color: #94a3b8;
+}
+
+.lamp-preview-separator {
+  font-size: 1.6rem;
+  animation: heartbeatPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes heartbeatPulse {
+  0% { transform: scale(1); }
+  14% { transform: scale(1.35); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.35); }
+  70% { transform: scale(1); }
+}
+
+.lamp-test-card.is-testing .lamp-bulb.green,
+.lamp-test-card.is-testing .lamp-bulb.orange {
+  animation: lampPulseGlow 0.65s infinite alternate;
+  filter: brightness(1.7);
+}
+
+@keyframes lampPulseGlow {
+  0% { transform: scale(0.96); filter: brightness(1.3); }
+  100% { transform: scale(1.12); filter: brightness(2.2); box-shadow: 0 0 30px currentColor; }
+}
+
+.lamp-test-steps-info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+@media (max-width: 480px) {
+  .lamp-test-steps-info {
+    grid-template-columns: 1fr;
+  }
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.74rem;
+  color: #cbd5e1;
+}
+
+.step-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f59e0b;
+  color: #0b0f19;
+  font-weight: 800;
+  font-size: 0.7rem;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: 1px solid rgba(56, 189, 248, 0.25);
 }
 
-.oled-text-meta {
+.btn-lamp-test-big {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.95rem 1.25rem;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  border: none;
+  border-radius: 12px;
+  color: #0b0f19;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4);
+  transition: all 0.2s var(--ease-spring);
+  user-select: none;
+}
+
+.btn-lamp-test-big:hover {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5);
+}
+
+.btn-lamp-test-big:active {
+  transform: scale(0.98);
+}
+
+.btn-lamp-icon {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.btn-lamp-text-group {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.btn-lamp-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #0b0f19;
+  letter-spacing: -0.2px;
+}
+
+.btn-lamp-sub {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(11, 15, 25, 0.85);
+}
+
+/* ==========================================================================
+   KALIBRASI ODOMETER MOBIL (SESUAIKAN KM MOBIL ASLI)
+   ========================================================================== */
+.odo-sync-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.odo-sync-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(19, 27, 46, 0.9) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: var(--radius-md);
+  padding: 1.1rem 1.25rem;
+  box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 480px) {
+  .odo-sync-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .odo-sync-card button {
+    width: 100%;
+  }
+}
+
+.odo-sync-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.odo-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.odo-icon-box svg {
+  width: 22px;
+  height: 22px;
+}
+
+.odo-meta-info {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.oled-mode-title {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--text-dark);
-}
-
-.oled-mode-sub {
+.odo-current-label {
   font-size: 0.74rem;
-  color: var(--text-muted);
-}
-
-.oled-active-tag {
-  font-size: 0.7rem;
-  font-weight: 800;
-  padding: 0.2rem 0.55rem;
-  border-radius: var(--radius-full);
-  background: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-}
-
-.oled-mode-toggle-group {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  background: rgba(0, 0, 0, 0.25);
-  padding: 4px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.btn-oled-mode {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  padding: 0.55rem 0.75rem;
-  border-radius: 9px;
-  border: 1px solid transparent;
-  background: transparent;
   color: #94a3b8;
-  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.odo-current-val {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.odo-explanation {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  line-height: 1.35;
+  max-width: 380px;
+}
+
+.odo-helper-callout {
+  display: flex;
+  gap: 0.75rem;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  font-size: 0.82rem;
+  color: #fed7aa;
+  line-height: 1.4;
+}
+
+.text-big-bold {
+  font-size: 1.35rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.5px !important;
+  color: #fbbf24 !important;
+}
+
+.preset-row-label {
+  font-size: 0.76rem;
+  color: #94a3b8;
   font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  user-select: none;
-}
-
-.btn-oled-mode:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.btn-oled-mode.active {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-  color: #ffffff;
-  font-weight: 700;
-  border-color: rgba(56, 189, 248, 0.4);
-  box-shadow: 0 3px 12px rgba(2, 132, 199, 0.35);
-}
-
-.btn-oled-mode:active {
-  transform: scale(0.97);
+  margin: 0.4rem 0 0.2rem;
 }
 
 /* ==========================================================================

@@ -2,13 +2,11 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vehicle Monitor - Dashboard</title>
-  <meta name="description" content="Vehicle Monitor dashboard with real-time overview, trip meter, speed limiter, and maintenance reminders.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Car Maintenance Reminder</title>
+  <meta name="description" content="Car Maintenance Reminder - Kontrol Layar OLED 3 Mode, Kalibrasi KM Mobil, Tes Lampu Dual LED, Pengaturan Speed Limit, dan Pengingat Perawatan Berkala.">
 
-  <!-- Cache Control (Always Serve Fresh UI) -->
-
-  <!-- Cache Control (Always Serve Fresh UI to Phones) -->
+  <!-- Cache Control (Always Fresh) -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -18,7 +16,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="VehicleMonitor">
+  <meta name="apple-mobile-web-app-title" content="CarMaintenance">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg">
   <link rel="apple-touch-icon" href="./assets/icons/icon.svg">
@@ -28,240 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=20260828_ultra_v9">
-  <style>
-    /* Critical Inline CSS for Zero Cache Failure & Instant Visual Rendering */
-    .oled-mode-card {
-      background: #131b2e !important;
-      border: 1px solid rgba(56, 189, 248, 0.25) !important;
-      border-radius: 14px !important;
-      padding: 0.95rem 1.05rem !important;
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 0.75rem !important;
-      margin-top: 0.75rem !important;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25) !important;
-    }
-    .oled-mode-header {
-      display: flex !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-    }
-    .oled-mode-title-group {
-      display: flex !important;
-      align-items: center !important;
-      gap: 0.75rem !important;
-    }
-    .oled-icon-box {
-      width: 36px !important;
-      height: 36px !important;
-      border-radius: 10px !important;
-      background: rgba(56, 189, 248, 0.12) !important;
-      color: #38bdf8 !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      flex-shrink: 0 !important;
-      border: 1px solid rgba(56, 189, 248, 0.3) !important;
-    }
-    .oled-text-meta {
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 2px !important;
-    }
-    .oled-mode-title {
-      font-size: 0.88rem !important;
-      font-weight: 700 !important;
-      color: #ffffff !important;
-    }
-    .oled-mode-sub {
-      font-size: 0.74rem !important;
-      color: #94a3b8 !important;
-    }
-    .oled-active-tag {
-      font-size: 0.7rem !important;
-      font-weight: 800 !important;
-      padding: 0.2rem 0.6rem !important;
-      border-radius: 20px !important;
-      background: rgba(56, 189, 248, 0.15) !important;
-      color: #38bdf8 !important;
-      border: 1px solid rgba(56, 189, 248, 0.3) !important;
-      letter-spacing: 0.3px !important;
-    }
-    .oled-mode-toggle-group {
-      display: grid !important;
-      grid-template-columns: 1fr 1fr !important;
-      gap: 0.5rem !important;
-      background: rgba(0, 0, 0, 0.35) !important;
-      padding: 5px !important;
-      border-radius: 12px !important;
-      border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    }
-    .btn-oled-mode {
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      gap: 0.45rem !important;
-      padding: 0.6rem 0.75rem !important;
-      border-radius: 9px !important;
-      border: 1px solid transparent !important;
-      background: transparent !important;
-      color: #94a3b8 !important;
-      font-size: 0.78rem !important;
-      font-weight: 600 !important;
-      cursor: pointer !important;
-      transition: all 0.2s ease !important;
-      user-select: none !important;
-    }
-    .btn-oled-mode.active {
-      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
-      color: #ffffff !important;
-      font-weight: 700 !important;
-      border-color: rgba(56, 189, 248, 0.5) !important;
-      box-shadow: 0 3px 12px rgba(2, 132, 199, 0.4) !important;
-    }
-    .btn-add-maint-bar {
-      display: flex !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-      width: 100% !important;
-      padding: 0.85rem 1.1rem !important;
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(6, 78, 59, 0.25) 100%) !important;
-      border: 1px solid rgba(16, 185, 129, 0.4) !important;
-      border-radius: 14px !important;
-      cursor: pointer !important;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
-      text-align: left !important;
-      margin: 0.85rem 0 !important;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25) !important;
-      user-select: none !important;
-    }
-    .btn-add-maint-bar:hover {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(6, 78, 59, 0.35) 100%) !important;
-      border-color: #10b981 !important;
-      transform: translateY(-1px) !important;
-    }
-    .btn-add-maint-left {
-      display: flex !important;
-      align-items: center !important;
-      gap: 0.75rem !important;
-    }
-    .btn-add-maint-icon {
-      width: 36px !important;
-      height: 36px !important;
-      border-radius: 10px !important;
-      background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
-      color: #ffffff !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      font-size: 1.1rem !important;
-      font-weight: 800 !important;
-      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.4) !important;
-      flex-shrink: 0 !important;
-    }
-    .btn-add-maint-text {
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 2px !important;
-    }
-    .btn-add-maint-title {
-      font-size: 0.88rem !important;
-      font-weight: 700 !important;
-      color: #34d399 !important;
-    }
-    .btn-add-maint-sub {
-      font-size: 0.74rem !important;
-      color: #94a3b8 !important;
-    }
-    .btn-add-maint-arrow {
-      color: #34d399 !important;
-      font-size: 1.25rem !important;
-      font-weight: 700 !important;
-    }
-    .modal-backdrop {
-      display: none !important;
-      position: fixed !important;
-      top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
-      width: 100vw !important;
-      height: 100vh !important;
-      background: rgba(0, 0, 0, 0.85) !important;
-      backdrop-filter: blur(10px) !important;
-      -webkit-backdrop-filter: blur(10px) !important;
-      z-index: 9999 !important;
-      align-items: center !important;
-      justify-content: center !important;
-      padding: 0.75rem !important;
-      pointer-events: none !important;
-    }
-    .modal-backdrop.open {
-      display: flex !important;
-      pointer-events: auto !important;
-    }
-    .modal-card {
-      background: #131b2e !important;
-      border: 1px solid rgba(255, 255, 255, 0.18) !important;
-      border-radius: 18px !important;
-      width: 100% !important;
-      max-width: 500px !important;
-      max-height: 88vh !important;
-      display: flex !important;
-      flex-direction: column !important;
-      overflow: hidden !important;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75) !important;
-    }
-    .modal-card form {
-      display: flex !important;
-      flex-direction: column !important;
-      flex: 1 !important;
-      min-height: 0 !important;
-      overflow: hidden !important;
-    }
-    .modal-header {
-      padding: 1.1rem 1.3rem !important;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-      flex-shrink: 0 !important;
-    }
-    .modal-body {
-      padding: 1.2rem 1.3rem !important;
-      overflow-y: auto !important;
-      flex: 1 !important;
-      min-height: 0 !important;
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 0.9rem !important;
-      -webkit-overflow-scrolling: touch !important;
-    }
-    .modal-footer {
-      padding: 0.85rem 1.3rem !important;
-      border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
-      background: #0d1424 !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: flex-end !important;
-      gap: 0.65rem !important;
-      flex-shrink: 0 !important;
-    }
-    .preset-row {
-      display: flex !important;
-      flex-direction: row !important;
-      flex-wrap: wrap !important;
-      gap: 0.35rem !important;
-      align-items: center !important;
-      width: 100% !important;
-    }
-    .btn-pre {
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      padding: 0.35rem 0.65rem !important;
-      font-size: 0.75rem !important;
-      white-space: nowrap !important;
-    }
-  </style>
+  <link rel="stylesheet" href="./css/style.css?v=20261128_rem2">
 </head>
 <body>
 
@@ -273,29 +38,28 @@
          ====================================================================== -->
     <header class="top-nav">
       <div class="nav-left">
-        <button class="icon-btn" id="btnMenu" aria-label="Menu">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <line x1="3" y1="6" x2="21" y2="6"/>
-            <line x1="3" y1="12" x2="21" y2="12"/>
-            <line x1="3" y1="18" x2="21" y2="18"/>
+        <div class="brand-logo-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="3"/>
+            <circle cx="7" cy="12" r="2"/>
+            <path d="M13 12h5"/>
           </svg>
-        </button>
-        <span class="app-title">Vehicle Monitor</span>
+        </div>
+        <div>
+          <h1 class="app-title">Car Maintenance Reminder</h1>
+          <span class="app-subtitle" id="gpsSubtitle">🛰️ GPS: Menghubungkan...</span>
+        </div>
       </div>
 
       <div class="nav-right">
-        <button class="connection-status-btn" id="btnEsp32Status" aria-label="Status Sistem" title="Status Telemetri">
+        <button type="button" class="connection-status-btn" id="btnEsp32Status" aria-label="Status Telemetri" title="Status Koneksi ESP32">
           <span class="status-indicator-dot online" id="esp32Dot"></span>
           <span class="status-indicator-label" id="esp32StatusLabel">Live Telemetry</span>
         </button>
 
-        <button class="icon-btn notification-btn" id="btnNotifications" aria-label="Notifications">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-          </svg>
-          <span class="notification-badge-dot"></span>
-        </button>
+        <div class="datetime-mini-pill" id="liveTimePill">
+          <span id="liveClockText">--:-- WIB</span>
+        </div>
       </div>
     </header>
 
@@ -304,29 +68,99 @@
          ====================================================================== -->
     <main class="main-content">
       
-      <!-- Dashboard Title & Date Row -->
-      <div class="dash-header-row">
-        <div class="dash-title-group">
-          <h2>Dashboard</h2>
-          <p>Real-time overview of your vehicle</p>
+      <!-- Section: Hero Dashboard Speedometer -->
+      <section class="card-section speed-hero-card" id="sectionDashboard">
+        <div class="card-section-header">
+          <div>
+            <h2>Dashboard Speedometer</h2>
+            <p>Pemantauan kecepatan & sensor GPS real-time</p>
+          </div>
+          <span class="mode-live-pill" id="heroModeBadge">HUD Live</span>
         </div>
-        
-        <div class="datetime-pill" id="liveDateTimePill">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-          </svg>
-          <span id="liveClockText">Live Clock</span>
-        </div>
-      </div>
 
-      <!-- 2x2 Metric Cards Grid -->
+        <!-- 2D Semi-Circular Gauge -->
+        <div class="gauge-2d-display">
+          <div class="gauge-2d-wrap">
+            <svg viewBox="0 0 280 120" class="gauge-2d-svg">
+              <!-- Background Semi-Circular Track Arc -->
+              <path class="gauge-2d-track-bg" d="M 55 100 A 85 85 0 0 1 225 100" />
+
+              <!-- Dynamic Redline Arc (Speed Limit) -->
+              <path id="speedRedlineArc" class="gauge-2d-redline" d="M 121.1 17.1 A 85 85 0 0 1 225 100" />
+
+              <!-- Minor Ticks -->
+              <g class="gauge-2d-minor-ticks">
+                <line x1="57.1" y1="81.1" x2="53.2" y2="80.2" class="gauge-2d-tick-minor" />
+                <line x1="73.5" y1="47.0" x2="70.7" y2="44.5" class="gauge-2d-tick-minor" />
+                <line x1="103.1" y1="23.4" x2="101.5" y2="19.8" class="gauge-2d-tick-minor" />
+                <line x1="140.0" y1="15.0" x2="140.0" y2="11.0" class="gauge-2d-tick-minor" />
+                <line x1="176.9" y1="23.4" x2="178.5" y2="19.8" class="gauge-2d-tick-minor" />
+                <line x1="206.5" y1="47.0" x2="209.3" y2="44.5" class="gauge-2d-tick-minor" />
+                <line x1="222.9" y1="81.1" x2="226.8" y2="80.2" class="gauge-2d-tick-minor" />
+              </g>
+
+              <!-- Major Ticks -->
+              <g class="gauge-2d-major-ticks">
+                <line x1="55.0" y1="100.0" x2="47.0" y2="100.0" class="gauge-2d-tick-major" />
+                <line x1="63.4" y1="63.1" x2="56.2" y2="59.6" class="gauge-2d-tick-major" />
+                <line x1="87.0" y1="33.5" x2="82.0" y2="27.3" class="gauge-2d-tick-major" />
+                <line x1="121.1" y1="17.1" x2="119.3" y2="9.3" class="gauge-2d-tick-major" />
+                <line x1="158.9" y1="17.1" x2="160.7" y2="9.3" class="gauge-2d-tick-major" />
+                <line x1="193.0" y1="33.5" x2="198.0" y2="27.3" class="gauge-2d-tick-major" />
+                <line x1="216.6" y1="63.1" x2="223.8" y2="59.6" class="gauge-2d-tick-major" />
+                <line x1="225.0" y1="100.0" x2="233.0" y2="100.0" class="gauge-2d-tick-major" />
+              </g>
+
+              <!-- Scale Numbers (0 to 140) -->
+              <g class="gauge-2d-labels">
+                <text x="74.0" y="84.0" class="gauge-2d-tick-num">0</text>
+                <text x="79.0" y="71.0" class="gauge-2d-tick-num">20</text>
+                <text x="98.0" y="48.0" class="gauge-2d-tick-num">40</text>
+                <text x="125.0" y="35.0" class="gauge-2d-tick-num">60</text>
+                <text x="155.0" y="35.0" class="gauge-2d-tick-num">80</text>
+                <text x="182.0" y="48.0" class="gauge-2d-tick-num">100</text>
+                <text x="201.0" y="71.0" class="gauge-2d-tick-num">120</text>
+                <text x="206.0" y="84.0" class="gauge-2d-tick-num">140</text>
+              </g>
+
+              <!-- Clean 2D Needle Assembly (Pivoting at 140, 100) -->
+              <g id="analogNeedleGroup" style="transform-origin: 140px 100px; transform: rotate(-90deg);">
+                <polygon points="138.5,100 140,22 141.5,100" fill="#38bdf8" id="speedNeedleBody" />
+                <circle cx="140" cy="22" r="2" fill="#ffffff" />
+                <circle cx="140" cy="100" r="5" fill="#0b1120" stroke="#38bdf8" stroke-width="2" id="needleCenterDot" />
+              </g>
+            </svg>
+
+            <!-- Digital Readout -->
+            <div class="gauge-2d-center-text">
+              <span class="gauge-2d-speed-num" id="valSpeedLarge">0</span>
+              <span class="gauge-2d-speed-unit">KM/H</span>
+              <span class="gauge-2d-limit-tag" id="analogSpeedLimitBadge">LIMIT 60 KM/H</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Speed Limit Banner Shortcut -->
+        <div class="speed-limit-banner" id="btnOpenSpeedLimit" onclick="openSpeedLimitModal()" style="cursor: pointer;">
+          <div class="speed-limit-banner-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <span>Speed Limit Alarm: <strong id="valSpeedLimitDisplay">60 km/h</strong></span>
+          </div>
+          <span class="btn-edit-limit-link">⚙️ Ubah Limit</span>
+        </div>
+      </section>
+
+      <!-- 2x2 Quick Metrics Grid -->
       <section class="metrics-2x2-grid">
         
         <!-- 1. SPEED CARD -->
         <div class="metric-box speed-box" id="cardSpeed">
           <div class="box-top">
-            <span class="box-title">Speed</span>
+            <span class="box-title">Kecepatan GPS</span>
             <div class="box-icon-circle blue">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="10"/>
@@ -340,25 +174,18 @@
             <span class="box-unit">km/h</span>
           </div>
 
-          <div class="box-bottom-wave">
-            <svg viewBox="0 0 160 28" fill="none">
-              <path d="M 0,18 Q 20,8 40,18 T 80,18 T 120,8 T 160,18" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round"/>
-            </svg>
+          <div class="box-bottom-desc">
+            <span id="gpsSatInfo">Satelit: 0 Sat</span>
           </div>
         </div>
 
         <!-- 2. TRIP CARD -->
         <div class="metric-box trip-box" id="cardTrip">
           <div class="box-top">
-            <span class="box-title">Trip</span>
-            <div class="box-icon-circle green">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="18" cy="5" r="3"/>
-                <circle cx="6" cy="19" r="3"/>
-                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
-                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-              </svg>
-            </div>
+            <span class="box-title">Trip Meter</span>
+            <button type="button" class="btn-action-corner" onclick="resetTripMeter()" title="Reset Trip">
+              Reset
+            </button>
           </div>
           
           <div class="box-middle">
@@ -366,26 +193,18 @@
             <span class="box-unit">km</span>
           </div>
 
-          <div class="box-bottom-wave">
-            <svg viewBox="0 0 160 28" fill="none">
-              <path d="M 0,16 Q 20,22 40,16 T 80,16 T 120,22 T 160,16" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"/>
-            </svg>
+          <div class="box-bottom-desc">
+            <span>Jarak perjalanan saat ini</span>
           </div>
         </div>
 
-        <!-- 3. ODOMETER CARD -->
+        <!-- 3. ODOMETER CARD (DENGAN SET KM MOBIL) -->
         <div class="metric-box odo-box" id="cardOdo">
           <div class="box-top">
-            <span class="box-title">Odometer</span>
-            <div class="box-icon-circle orange">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="2" y="5" width="20" height="14" rx="2"/>
-                <line x1="6" y1="12" x2="6.01" y2="12"/>
-                <line x1="10" y1="12" x2="10.01" y2="12"/>
-                <line x1="14" y1="12" x2="14.01" y2="12"/>
-                <line x1="18" y1="12" x2="18.01" y2="12"/>
-              </svg>
-            </div>
+            <span class="box-title">Odometer Mobil</span>
+            <button type="button" class="btn-action-corner orange" onclick="openSetOdoModal()" title="Kalibrasi KM">
+              ⚙️ Set KM
+            </button>
           </div>
           
           <div class="box-middle">
@@ -393,18 +212,16 @@
             <span class="box-unit">km</span>
           </div>
 
-          <div class="box-bottom-wave">
-            <svg viewBox="0 0 160 28" fill="none">
-              <path d="M 0,18 Q 30,24 60,18 T 120,18 T 160,14" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
-            </svg>
+          <div class="box-bottom-desc">
+            <span>Sinkron dengan odometer mobil</span>
           </div>
         </div>
 
         <!-- 4. STATUS CARD -->
         <div class="metric-box status-box">
           <div class="box-top">
-            <span class="box-title">Status</span>
-            <div class="box-icon-circle status-ok">
+            <span class="box-title">Kondisi Servis</span>
+            <div class="box-icon-circle status-ok" id="statusIconBox">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <polyline points="20 6 9 17 4 12"/>
               </svg>
@@ -415,224 +232,215 @@
             <span class="box-val status-val" id="valVehicleStatus">Normal</span>
           </div>
 
-          <div class="box-bottom-status">
-            <div class="status-sub-text" id="statusSummarySubText">All systems operational</div>
+          <div class="box-bottom-desc">
+            <span id="statusSummarySubText">Semua jadwal servis aman</span>
           </div>
         </div>
 
       </section>
 
       <!-- ====================================================================
-           SPEED OVERVIEW CARD
+           SECTION: PENGATURAN MODE LAYAR OLED (3 MODE)
            ==================================================================== -->
-      <section class="card-section speed-overview-card">
+      <section class="card-section oled-control-section" id="sectionDisplayMode">
         <div class="card-section-header">
-          <h3>Speed Overview</h3>
-          <div class="dropdown-pill">
-            <span>Real-time</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          <div>
+            <h3>Pengaturan Layar OLED (3 Mode)</h3>
+            <p>Pilih tampilan yang ditampilkan pada layar ESP32 mobil Anda</p>
           </div>
+          <span class="oled-active-tag" id="oledActiveBadge">Mode Jam</span>
         </div>
 
-        <!-- Clean Flat 2D Semi-Circular Speedometer (Zero-Overlap Semicircle Layout) -->
-        <div class="gauge-2d-display">
-          <div class="gauge-2d-wrap">
-            <svg viewBox="0 0 280 120" class="gauge-2d-svg">
-              <!-- 2D Background Semi-Circular Track Arc (Radius 85, Baseline y=100) -->
-              <path class="gauge-2d-track-bg" d="M 55 100 A 85 85 0 0 1 225 100" />
-
-              <!-- Dynamic 2D Redline Arc (Integrated with Speed Limit) -->
-              <path id="speedRedlineArc" class="gauge-2d-redline" d="M 121.1 17.1 A 85 85 0 0 1 225 100" />
-
-              <!-- Minor Ticks (10, 30, 50, 70, 90, 110, 130 km/h) -->
-              <g class="gauge-2d-minor-ticks">
-                <line x1="57.1" y1="81.1" x2="53.2" y2="80.2" class="gauge-2d-tick-minor" />
-                <line x1="73.5" y1="47.0" x2="70.7" y2="44.5" class="gauge-2d-tick-minor" />
-                <line x1="103.1" y1="23.4" x2="101.5" y2="19.8" class="gauge-2d-tick-minor" />
-                <line x1="140.0" y1="15.0" x2="140.0" y2="11.0" class="gauge-2d-tick-minor" />
-                <line x1="176.9" y1="23.4" x2="178.5" y2="19.8" class="gauge-2d-tick-minor" />
-                <line x1="206.5" y1="47.0" x2="209.3" y2="44.5" class="gauge-2d-tick-minor" />
-                <line x1="222.9" y1="81.1" x2="226.8" y2="80.2" class="gauge-2d-tick-minor" />
-              </g>
-
-              <!-- Major Ticks (0, 20, 40, 60, 80, 100, 120, 140 km/h) -->
-              <g class="gauge-2d-major-ticks">
-                <line x1="55.0" y1="100.0" x2="47.0" y2="100.0" class="gauge-2d-tick-major" />
-                <line x1="63.4" y1="63.1" x2="56.2" y2="59.6" class="gauge-2d-tick-major" />
-                <line x1="87.0" y1="33.5" x2="82.0" y2="27.3" class="gauge-2d-tick-major" />
-                <line x1="121.1" y1="17.1" x2="119.3" y2="9.3" class="gauge-2d-tick-major" />
-                <line x1="158.9" y1="17.1" x2="160.7" y2="9.3" class="gauge-2d-tick-major" />
-                <line x1="193.0" y1="33.5" x2="198.0" y2="27.3" class="gauge-2d-tick-major" />
-                <line x1="216.6" y1="63.1" x2="223.8" y2="59.6" class="gauge-2d-tick-major" />
-                <line x1="225.0" y1="100.0" x2="233.0" y2="100.0" class="gauge-2d-tick-major" />
-              </g>
-
-              <!-- Scale Numbers (0 to 140, Perfectly Spaced Above Baseline) -->
-              <g class="gauge-2d-labels">
-                <text x="74.0" y="84.0" class="gauge-2d-tick-num">0</text>
-                <text x="79.0" y="71.0" class="gauge-2d-tick-num">20</text>
-                <text x="98.0" y="48.0" class="gauge-2d-tick-num">40</text>
-                <text x="125.0" y="35.0" class="gauge-2d-tick-num">60</text>
-                <text x="155.0" y="35.0" class="gauge-2d-tick-num">80</text>
-                <text x="182.0" y="48.0" class="gauge-2d-tick-num">100</text>
-                <text x="201.0" y="71.0" class="gauge-2d-tick-num">120</text>
-                <text x="206.0" y="84.0" class="gauge-2d-tick-num">140</text>
-              </g>
-
-              <!-- Clean 2D Needle Assembly (Pivoting at Baseline Center 140, 100) -->
-              <g id="analogNeedleGroup" style="transform-origin: 140px 100px; transform: rotate(-90deg);">
-                <polygon points="138.5,100 140,22 141.5,100" fill="#38bdf8" id="speedNeedleBody" />
-                <circle cx="140" cy="22" r="2" fill="#ffffff" />
-                <circle cx="140" cy="100" r="5" fill="#0b1120" stroke="#38bdf8" stroke-width="2" id="needleCenterDot" />
-              </g>
-            </svg>
-
-            <!-- Flat 2D Digital Speed Readout (Clean Inset Below Baseline) -->
-            <div class="gauge-2d-center-text">
-              <span class="gauge-2d-speed-num" id="valSpeedLarge">0</span>
-              <span class="gauge-2d-speed-unit">KM/H</span>
-              <span class="gauge-2d-limit-tag" id="analogSpeedLimitBadge">LIMIT 60 KM/H</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Speed Limit Banner -->
-        <div class="speed-limit-banner" id="btnOpenSpeedLimit" onclick="openSpeedLimitModal()" style="cursor: pointer;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="12" y1="16" x2="12" y2="12"/>
-            <line x1="12" y1="8" x2="12.01" y2="8"/>
-          </svg>
-          <span>Speed limit: <strong id="valSpeedLimitDisplay">60 km/h</strong></span>
-          <span class="btn-edit-limit-link">Ubah</span>
-        </div>
-
-        <!-- Flash Test Diagnostic Card (Lampu Oren / Warning LED Test) -->
-        <div class="flash-test-card" id="flashTestCard">
-          <div class="flash-test-content">
-            <div class="flash-beacon-wrapper" id="flashBeaconWrapper">
-              <span class="flash-beacon-ring"></span>
-              <span class="flash-beacon-core"></span>
-              <svg class="flash-icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-              </svg>
-            </div>
-            <div class="flash-test-info">
-              <div class="flash-title-line">
-                <span class="flash-main-title">Flash Test Lampu Oren</span>
-                <span class="flash-status-badge" id="flashStatusBadge">Standby</span>
-              </div>
-              <span class="flash-desc-text" id="flashDescText">Uji kedipan lampu indikator warning (Pin 4)</span>
-            </div>
-          </div>
-          <button type="button" class="btn-trigger-flash" id="btnFlashTest" onclick="toggleFlashTest()" aria-label="Mulai Flash Test Lampu Oren">
-            <span class="btn-trigger-icon" id="btnFlashIcon">⚡</span>
-            <span class="btn-trigger-label" id="btnFlashLabel">Test Flash</span>
-          </button>
-        </div>
-
-        <!-- OLED Display Mode Control Card (ESP32 LCD HUD) -->
-        <div class="oled-mode-card" id="oledModeCard">
-          <div class="oled-mode-header">
-            <div class="oled-mode-title-group">
-              <div class="oled-icon-box">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="2" y="3" width="20" height="14" rx="2"/>
-                  <line x1="8" y1="21" x2="16" y2="21"/>
-                  <line x1="12" y1="17" x2="12" y2="21"/>
+        <div class="oled-mode-3grid">
+          <!-- Mode 1: Mode Jam -->
+          <div class="oled-mode-option-card active" id="cardModeClock" onclick="switchOledMode(1)">
+            <div class="mode-card-header">
+              <div class="mode-icon-circle purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
                 </svg>
               </div>
-              <div class="oled-text-meta">
-                <span class="oled-mode-title">Mode Layar OLED ESP32</span>
-                <span class="oled-mode-sub" id="oledModeDesc">Tampilan: Dashboard Speedometer</span>
-              </div>
+              <span class="mode-radio-dot"></span>
             </div>
-            <span class="oled-active-tag" id="oledActiveBadge">Mode Biasa</span>
+            <h4 class="mode-card-title">Mode Jam 🕒</h4>
+            <p class="mode-card-desc">Jam digital fullscreen ekstra besar, tanggal lengkap WIB, mini speed & mini ODO.</p>
           </div>
 
-          <div class="oled-mode-toggle-group">
-            <button type="button" class="btn-oled-mode active" id="btnOledModeSpeedo" data-mode="0" onclick="switchOledMode(0)">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="12 6 12 12 16 14"/>
-              </svg>
-              <span>Mode Biasa (Speedo)</span>
-            </button>
-
-            <button type="button" class="btn-oled-mode" id="btnOledModeClock" data-mode="1" onclick="switchOledMode(1)">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="12 6 12 12 14 10"/>
-              </svg>
-              <span>Jam Full Layar 🕒</span>
-            </button>
+          <!-- Mode 0: Mode Speedo -->
+          <div class="oled-mode-option-card" id="cardModeSpeedo" onclick="switchOledMode(0)">
+            <div class="mode-card-header">
+              <div class="mode-icon-circle blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                </svg>
+              </div>
+              <span class="mode-radio-dot"></span>
+            </div>
+            <h4 class="mode-card-title">Mode Speedo ⚡</h4>
+            <p class="mode-card-desc">Dashboard speedometer HUD, angka kecepatan besar, sinyal satelit, ODO & Trip.</p>
           </div>
+
+          <!-- Mode 2: Mode Random -->
+          <div class="oled-mode-option-card" id="cardModeRandom" onclick="switchOledMode(2)">
+            <div class="mode-card-header">
+              <div class="mode-icon-circle green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+              </div>
+              <span class="mode-radio-dot"></span>
+            </div>
+            <h4 class="mode-card-title">Mode Random 🌌</h4>
+            <p class="mode-card-desc">Looping otomatis: Jam Digital (10s) ➔ Equalizer Retro (7s) ➔ Kota Malam (7s) ➔ Highway Drive (7s).</p>
+          </div>
+        </div>
+
+        <div class="oled-mode-status-bar">
+          <span class="oled-mode-status-icon">💡</span>
+          <span class="oled-mode-status-text" id="oledModeDesc">Tampilan Layar Saat Ini: Jam Digital Full Layar (Fullscreen Clock)</span>
         </div>
       </section>
 
       <!-- ====================================================================
-           MAINTENANCE REMINDERS SECTION (DYNAMIC & PERFECT MOBILE RESPONSIVE)
+           SECTION: TOMBOL TES LAMPU (DUAL LED DIAGNOSTIC)
            ==================================================================== -->
-      <section class="card-section maintenance-section">
+      <section class="card-section lamp-test-section" id="sectionLampTest">
         <div class="card-section-header">
-          <div class="m-section-title-group">
-            <h3>Maintenance Reminders</h3>
-            <span class="m-count-badge" id="mActiveCountBadge">0 Komponen</span>
+          <div>
+            <h3>Tes Lampu Indikator (Dual LED)</h3>
+            <p>Uji lampu hijau (Pin 3) & lampu oren (Pin 4) langsung dari HP</p>
           </div>
-          <button type="button" class="section-view-all" id="btnViewAllMaintenance" onclick="openMaintenanceManager()">Kelola</button>
+          <span class="flash-status-badge" id="flashStatusBadge">Standby</span>
         </div>
 
-        <!-- Prominent & Clean Add Maintenance Action Bar (Zero Overlap on Mobile) -->
-        <button type="button" class="btn-add-maint-bar" id="btnOpenAddMaintenanceQuick" onclick="openAddMaintenanceModal()" aria-label="Tambah Komponen Maintenance">
+        <div class="lamp-test-card" id="flashTestCard">
+          <!-- Visualisasi 2 Lampu LED -->
+          <div class="lamp-dual-preview">
+            <div class="lamp-preview-unit" id="lampPreviewGreen">
+              <div class="lamp-bulb green">
+                <span class="lamp-glow-ring"></span>
+                <span class="lamp-filament"></span>
+              </div>
+              <span class="lamp-label">LED Hijau (Pin 3)</span>
+              <span class="lamp-sub-label">Normal / PWM Dimmed</span>
+            </div>
+
+            <div class="lamp-preview-separator">
+              <span class="lamp-heart-icon" id="lampHeartIcon">💓</span>
+            </div>
+
+            <div class="lamp-preview-unit" id="lampPreviewOrange">
+              <div class="lamp-bulb orange">
+                <span class="lamp-glow-ring"></span>
+                <span class="lamp-filament"></span>
+              </div>
+              <span class="lamp-label">LED Oren (Pin 4)</span>
+              <span class="lamp-sub-label">Warning Indicator</span>
+            </div>
+          </div>
+
+          <!-- Deskripsi Alur Tes -->
+          <div class="lamp-test-steps-info">
+            <div class="step-item">
+              <span class="step-num">1</span>
+              <span>Kedua lampu menyala <strong>terang penuh selama 3 detik</strong></span>
+            </div>
+            <div class="step-item">
+              <span class="step-num">2</span>
+              <span>Dilanjutkan <strong>kedip detak jantung (heartbeat) 5 kali</strong></span>
+            </div>
+          </div>
+
+          <!-- Tombol Trigger Tes Lampu -->
+          <button type="button" class="btn-lamp-test-big" id="btnFlashTest" onclick="toggleFlashTest()" aria-label="Mulai Tes Lampu">
+            <span class="btn-lamp-icon" id="btnFlashIcon">⚡</span>
+            <div class="btn-lamp-text-group">
+              <span class="btn-lamp-title" id="btnFlashLabel">Jalankan Tes Lampu (Dual LED)</span>
+              <span class="btn-lamp-sub" id="btnFlashSub">Klik untuk menyalakan 3 detik terang + 5x detak jantung</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SECTION: KALIBRASI KM MOBIL (IKUTI KM MOBIL ASLI)
+           ==================================================================== -->
+      <section class="card-section odo-sync-section" id="sectionOdoSync">
+        <div class="card-section-header">
+          <div>
+            <h3>Setting KM Mobil (Kalibrasi Odometer)</h3>
+            <p>Samakan angka KM pada alat dengan speedometer mobil fisik Anda</p>
+          </div>
+          <button type="button" class="section-view-all" onclick="openSetOdoModal()">Kalibrasi</button>
+        </div>
+
+        <div class="odo-sync-card">
+          <div class="odo-sync-left">
+            <div class="odo-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="6" width="20" height="12" rx="2"/>
+                <line x1="6" y1="12" x2="6.01" y2="12"/>
+                <line x1="10" y1="12" x2="10.01" y2="12"/>
+                <line x1="14" y1="12" x2="14.01" y2="12"/>
+                <line x1="18" y1="12" x2="18.01" y2="12"/>
+              </svg>
+            </div>
+            <div class="odo-meta-info">
+              <span class="odo-current-label">KM Alat Saat Ini:</span>
+              <span class="odo-current-val" id="valOdoSyncDisplay">97,248 KM</span>
+              <span class="odo-explanation">Tersimpan di memori alat. Saat mobil jalan, alat otomatis menghitung & mengikuti KM mobil secara mandiri.</span>
+            </div>
+          </div>
+          <button type="button" class="btn-pri" onclick="openSetOdoModal()" style="padding: 0.65rem 1.1rem; font-size: 0.85rem; font-weight: 700; white-space: nowrap;">
+            ⚙️ Atur KM Mobil
+          </button>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SECTION: MAINTENANCE REMINDERS (DAFTAR & TAMBAH PERAWATAN)
+           ==================================================================== -->
+      <section class="card-section maintenance-section" id="sectionMaintenance">
+        <div class="card-section-header">
+          <div class="m-section-title-group">
+            <h3>Pengingat Perawatan Mobil</h3>
+            <span class="m-count-badge" id="mActiveCountBadge">0 Komponen</span>
+          </div>
+          <button type="button" class="section-view-all" id="btnViewAllMaintenance" onclick="openMaintenanceManager()">Kelola Semua</button>
+        </div>
+
+        <!-- Tombol Tambah Maintenance Baru (Prominent & Eye-Catching) -->
+        <button type="button" class="btn-add-maint-bar" id="btnOpenAddMaintenanceQuick" onclick="openAddMaintenanceModal()" aria-label="Tambah Komponen Perawatan">
           <div class="btn-add-maint-left">
             <div class="btn-add-maint-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                 <line x1="12" y1="5" x2="12" y2="19"/>
                 <line x1="5" y1="12" x2="19" y2="12"/>
               </svg>
             </div>
             <div class="btn-add-maint-text">
-              <span class="btn-add-maint-title">+ Add Maintenance Baru</span>
-              <span class="btn-add-maint-sub">Atur interval servis & komponen kendaraan</span>
+              <span class="btn-add-maint-title">+ Tambah Pengingat Perawatan Baru</span>
+              <span class="btn-add-maint-sub">Atur interval ganti oli, kampas rem, ban, busi, dan komponen lainnya</span>
             </div>
           </div>
           <span class="btn-add-maint-arrow">›</span>
         </button>
 
+        <!-- Daftar Komponen Perawatan Real-time -->
         <div class="maintenance-items-list" id="maintenanceListContainer">
-          <!-- Dynamically populated via JS (Zero Lag) -->
-        </div>
-      </section>
-
-      <!-- ====================================================================
-           RECENT ACTIVITY SECTION
-           ==================================================================== -->
-      <section class="card-section activity-section">
-        <div class="card-section-header">
-          <h3>Recent Activity</h3>
-          <span class="section-view-all" id="btnViewAllActivity">View all</span>
-        </div>
-
-        <div class="activity-row" id="recentActivityRow">
-          <div class="activity-left">
-            <span class="activity-dot" id="recentActivityDot"></span>
-            <div class="activity-text">
-              <span class="act-title" id="recentActivityTitle">Sistem Aktif</span>
-              <span class="act-sub" id="recentActivitySub">Menunggu pergerakan kendaraan...</span>
-            </div>
-          </div>
-          <span class="act-time" id="recentActivityTime">Real-time</span>
+          <!-- Dynamically populated via JS -->
         </div>
       </section>
 
     </main>
 
     <!-- ======================================================================
-         BOTTOM NAVIGATION BAR (EXACT MATCHING 4 TABS)
+         BOTTOM NAVIGATION BAR (4 TABS THUMB-FRIENDLY)
          ====================================================================== -->
     <nav class="bottom-nav">
       <!-- 1. Dashboard Tab -->
-      <button class="nav-tab-item active" id="tabNavDashboard" data-tab="dashboard">
+      <button type="button" class="nav-tab-item active" id="tabNavDashboard" data-tab="dashboard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="3" y="3" width="7" height="7"/>
           <rect x="14" y="3" width="7" height="7"/>
@@ -642,48 +450,101 @@
         <span>Dashboard</span>
       </button>
 
-      <!-- 2. Trip Tab -->
-      <button class="nav-tab-item" id="tabNavTrip" data-tab="trip">
+      <!-- 2. Layar & Lampu Tab -->
+      <button type="button" class="nav-tab-item" id="tabNavDisplay" data-tab="display">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          <rect x="2" y="3" width="20" height="14" rx="2"/>
+          <line x1="8" y1="21" x2="16" y2="21"/>
+          <line x1="12" y1="17" x2="12" y2="21"/>
         </svg>
-        <span>Trip</span>
+        <span>Layar & Lampu</span>
       </button>
 
-      <!-- 3. Maintenance Tab -->
-      <button class="nav-tab-item" id="tabNavMaintenance" data-tab="maintenance">
+      <!-- 3. KM & Limit Tab -->
+      <button type="button" class="nav-tab-item" id="tabNavOdo" data-tab="odo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>KM & Limit</span>
+      </button>
+
+      <!-- 4. Maintenance Tab -->
+      <button type="button" class="nav-tab-item" id="tabNavMaintenance" data-tab="maintenance">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
         </svg>
-        <span>Maintenance</span>
-      </button>
-
-      <!-- 4. Settings Tab -->
-      <button class="nav-tab-item" id="tabNavSettings" data-tab="settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
-        <span>Settings</span>
+        <span>Perawatan</span>
       </button>
     </nav>
 
   </div>
 
   <!-- ========================================================================
-       MODAL: SPEED LIMIT SETTING (ESP32)
+       MODAL: SETTING KM MOBIL (KALIBRASI ODOMETER)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modalSetOdo">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="modal-header">
+        <div>
+          <h3>⚙️ Set KM Odometer Mobil</h3>
+          <span style="font-size: 0.76rem; color: #94a3b8;">Sesuaikan KM pada alat dengan angka speedometer mobil Anda</span>
+        </div>
+        <button type="button" class="btn-close modal-close-trigger" onclick="closeAllModals()">✕</button>
+      </div>
+
+      <form id="formSetOdo">
+        <div class="modal-body">
+          <div class="odo-helper-callout">
+            <span style="font-size: 1.1rem;">🚗</span>
+            <p>Masukkan angka total kilometer yang tertera pada odometer dashboard speedometer mobil fisik Anda saat ini. Alat akan otomatis melanjutkan pencatatan jarak tempuh dari angka ini.</p>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="inputNewOdo">Odometer Mobil Aktual (KM) <span style="color:#ef4444;">*</span></label>
+            <input type="number" id="inputNewOdo" class="form-input text-big-bold" required min="0" max="9999999" placeholder="Contoh: 97248" value="97248">
+          </div>
+
+          <div class="preset-row-label">Preset Penyesuaian Cepat:</div>
+          <div class="preset-row">
+            <button type="button" class="btn-pre btn-odo-preset" data-add="500">+500 KM</button>
+            <button type="button" class="btn-pre btn-odo-preset" data-add="1000">+1.000 KM</button>
+            <button type="button" class="btn-pre btn-odo-preset" data-add="5000">+5.000 KM</button>
+            <button type="button" class="btn-pre btn-odo-preset" data-add="10000">+10.000 KM</button>
+          </div>
+
+          <p style="font-size: 0.74rem; color: #94a3b8; margin-top: 0.5rem;">
+            * Nilai ini akan disimpan secara permanen di memori flash ESP32 (Preferences NVS). Walaupun alat dimatikan atau tanpa internet, angka KM tetap tersimpan aman.
+          </p>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-sec modal-close-trigger" onclick="closeAllModals()">Batal</button>
+          <button type="submit" class="btn-pri" style="background: linear-gradient(135deg, #f59e0b, #d97706); font-weight: 800;">
+            💾 Simpan & Kalibrasi KM
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL: SETTING SPEED LIMIT
        ======================================================================== -->
   <div class="modal-backdrop" id="modalSpeedLimit">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>Setting Speed Limit (ESP32)</h3>
-        <button class="btn-close modal-close-trigger">✕</button>
+        <div>
+          <h3>Pengaturan Speed Limit (ESP32)</h3>
+          <span style="font-size: 0.76rem; color: #94a3b8;">Batas kecepatan peringatan alarm & lampu indikator</span>
+        </div>
+        <button type="button" class="btn-close modal-close-trigger" onclick="closeAllModals()">✕</button>
       </div>
 
       <form id="formSpeedLimit">
         <div class="modal-body">
-          <p style="font-size: 0.85rem; color: var(--text-muted);">
-            Tentukan ambang batas kecepatan. Sistem akan memicu alarm dan indikator visual jika kecepatan kendaraan melampaui batas aman.
+          <p style="font-size: 0.82rem; color: var(--text-muted);">
+            Tentukan ambang batas kecepatan. Jika mobil melaju melebihi batas ini, layar OLED akan berkedip <strong>"! OVERSPEED !"</strong> dan lampu oren berkedip cepat.
           </p>
 
           <div class="limiter-slider-box">
@@ -695,89 +556,58 @@
             <input type="range" id="speedLimitRange" class="slider-ctrl" min="30" max="140" step="5" value="60">
 
             <div class="preset-row">
-              <button type="button" class="btn-pre" data-val="40">40 km/h</button>
-              <button type="button" class="btn-pre active" data-val="60">60 km/h</button>
-              <button type="button" class="btn-pre" data-val="80">80 km/h</button>
-              <button type="button" class="btn-pre" data-val="100">100 km/h</button>
-              <button type="button" class="btn-pre" data-val="120">120 km/h</button>
+              <button type="button" class="btn-pre btn-limit-pre" data-val="40">40 km/h</button>
+              <button type="button" class="btn-pre btn-limit-pre active" data-val="60">60 km/h</button>
+              <button type="button" class="btn-pre btn-limit-pre" data-val="80">80 km/h</button>
+              <button type="button" class="btn-pre btn-limit-pre" data-val="100">100 km/h</button>
+              <button type="button" class="btn-pre btn-limit-pre" data-val="120">120 km/h</button>
             </div>
           </div>
         </div>
 
         <div class="modal-footer">
           <button type="button" class="btn-sec modal-close-trigger" onclick="closeAllModals()">Batal</button>
-          <button type="submit" class="btn-pri" style="padding: 0.65rem 1.4rem; font-weight: 800;">💾 Simpan Limit (SAVE)</button>
+          <button type="submit" class="btn-pri" style="padding: 0.65rem 1.4rem; font-weight: 800;">
+            💾 Simpan Speed Limit
+          </button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- ========================================================================
-       MODAL: MAINTENANCE MANAGER (SCHEDULES, INTERVAL SETTINGS, RECORD SERVICE, DELETE)
-       ======================================================================== -->
-  <div class="modal-backdrop" id="modalMaintenanceManager">
-    <div class="modal-card" style="max-width: 540px;">
-      <div class="modal-header">
-        <div>
-          <h3>Manajemen Maintenance</h3>
-          <span style="font-size: 0.76rem; color: #94a3b8;">Pantau & atur seluruh siklus perawatan kendaraan</span>
-        </div>
-        <button class="btn-close modal-close-trigger">✕</button>
-      </div>
-
-      <div class="modal-body" style="padding: 1.1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
-          <h4 style="font-size: 0.95rem; font-weight: 700; color: #f8fafc;">Daftar Jadwal Perawatan</h4>
-          <div style="display: flex; gap: 0.45rem;">
-            <button type="button" class="btn-pri" id="btnOpenAddMaintenanceFromManager" onclick="closeAllModals(); openAddMaintenanceModal();" style="padding: 0.42rem 0.85rem; font-size: 0.78rem; background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);">+ Add Maintenance</button>
-            <button type="button" class="btn-pri" id="btnOpenAddServiceForm" onclick="closeAllModals(); openServiceModal();" style="padding: 0.42rem 0.85rem; font-size: 0.78rem;">+ Catat Servis</button>
-          </div>
-        </div>
-
-        <div id="fullMaintenanceListContainer" style="display: flex; flex-direction: column; gap: 0.75rem;">
-          <!-- Dynamically populated with Edit Interval, Log Service, and Delete buttons -->
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button type="button" class="btn-sec modal-close-trigger">Tutup</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       MODAL: ADD MAINTENANCE (TAMBAH PERAWATAN & KOMPONEN BARU)
+       MODAL: TAMBAH KOMPONEN MAINTENANCE BARU
        ======================================================================== -->
   <div class="modal-backdrop" id="modalAddMaintenance">
     <div class="modal-card" style="max-width: 520px;">
       <div class="modal-header">
         <div>
-          <h3>+ Tambah Komponen Maintenance</h3>
-          <span style="font-size: 0.76rem; color: #94a3b8;">Atur interval & komponen baru untuk dipantau otomatis</span>
+          <h3>+ Tambah Pengingat Perawatan</h3>
+          <span style="font-size: 0.76rem; color: #94a3b8;">Atur interval & komponen mobil yang ingin dipantau</span>
         </div>
-        <button class="btn-close modal-close-trigger">✕</button>
+        <button type="button" class="btn-close modal-close-trigger" onclick="closeAllModals()">✕</button>
       </div>
 
       <form id="formAddMaintenance">
         <div class="modal-body">
           
-          <!-- Rekomendasi / Preset Cepat Komponen -->
+          <!-- Rekomendasi Preset Cepat -->
           <div class="form-group">
-            <label class="form-label">Pilih Cepat Komponen / Ketik Sendiri</label>
+            <label class="form-label">Pilih Cepat Komponen Umum</label>
             <div class="preset-chips-scroll" id="addPresetChipsList">
-              <button type="button" class="chip-preset-item" data-name="Engine Oil" data-cat="engine" data-km="10000" data-mo="6">Oli Mesin</button>
-              <button type="button" class="chip-preset-item" data-name="Oil Filter" data-cat="engine" data-km="10000" data-mo="6">Filter Oli</button>
-              <button type="button" class="chip-preset-item" data-name="Air Filter" data-cat="engine" data-km="20000" data-mo="12">Filter Udara</button>
+              <button type="button" class="chip-preset-item" data-name="Oli Mesin" data-cat="engine" data-km="10000" data-mo="6">Oli Mesin</button>
+              <button type="button" class="chip-preset-item" data-name="Filter Oli" data-cat="engine" data-km="10000" data-mo="6">Filter Oli</button>
+              <button type="button" class="chip-preset-item" data-name="Filter Udara" data-cat="engine" data-km="20000" data-mo="12">Filter Udara</button>
               <button type="button" class="chip-preset-item" data-name="Radiator Coolant" data-cat="cooling" data-km="40000" data-mo="12">Radiator Coolant</button>
-              <button type="button" class="chip-preset-item" data-name="Transmission Fluid" data-cat="transmission" data-km="40000" data-mo="24">Oli Transmisi</button>
-              <button type="button" class="chip-preset-item" data-name="Brake Fluid" data-cat="brakes" data-km="20000" data-mo="12">Minyak Rem</button>
-              <button type="button" class="chip-preset-item" data-name="Brake Pads" data-cat="brakes" data-km="30000" data-mo="18">Kampas Rem</button>
-              <button type="button" class="chip-preset-item" data-name="Spark Plugs" data-cat="engine" data-km="20000" data-mo="12">Busi</button>
+              <button type="button" class="chip-preset-item" data-name="Oli Transmisi" data-cat="transmission" data-km="40000" data-mo="24">Oli Transmisi</button>
+              <button type="button" class="chip-preset-item" data-name="Minyak Rem" data-cat="brakes" data-km="20000" data-mo="12">Minyak Rem</button>
+              <button type="button" class="chip-preset-item" data-name="Kampas Rem" data-cat="brakes" data-km="30000" data-mo="18">Kampas Rem</button>
+              <button type="button" class="chip-preset-item" data-name="Busi" data-cat="engine" data-km="20000" data-mo="12">Busi</button>
               <button type="button" class="chip-preset-item" data-name="V-Belt / Fanbelt" data-cat="engine" data-km="40000" data-mo="24">V-Belt / Fanbelt</button>
-              <button type="button" class="chip-preset-item" data-name="12V Battery" data-cat="electrical" data-km="50000" data-mo="24">Aki 12V</button>
-              <button type="button" class="chip-preset-item" data-name="Tire Rotation / Wear" data-cat="wheels" data-km="40000" data-mo="36">Rotasi / Ganti Ban</button>
+              <button type="button" class="chip-preset-item" data-name="Aki 12V" data-cat="electrical" data-km="50000" data-mo="24">Aki 12V</button>
+              <button type="button" class="chip-preset-item" data-name="Rotasi / Ganti Ban" data-cat="wheels" data-km="40000" data-mo="36">Rotasi / Ganti Ban</button>
               <button type="button" class="chip-preset-item" data-name="Spooring & Balancing" data-cat="wheels" data-km="10000" data-mo="6">Spooring & Balancing</button>
-              <button type="button" class="chip-preset-item" data-name="Wiper Blade" data-cat="general" data-km="20000" data-mo="12">Karet Wiper</button>
+              <button type="button" class="chip-preset-item" data-name="Karet Wiper" data-cat="general" data-km="20000" data-mo="12">Karet Wiper</button>
             </div>
           </div>
 
@@ -831,7 +661,7 @@
           <!-- Odometer & Tanggal Terakhir Servis -->
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
             <div class="form-group">
-              <label class="form-label" for="addMaintLastOdo">Odometer Servis Terakhir (KM)</label>
+              <label class="form-label" for="addMaintLastOdo">Odometer Terakhir Servis (KM)</label>
               <input type="number" id="addMaintLastOdo" class="form-input" required placeholder="Contoh: 97248" value="97248">
             </div>
 
@@ -843,33 +673,60 @@
 
           <!-- Reminder Warning Threshold -->
           <div class="form-group">
-            <label class="form-label" for="addMaintReminderKm">Beri Peringatan Kuning (Warning)</label>
+            <label class="form-label" for="addMaintReminderKm">Peringatan Warna Kuning (Warning Threshold)</label>
             <div style="display: flex; align-items: center; gap: 0.5rem;">
               <input type="number" id="addMaintReminderKm" class="form-input" style="flex: 1;" min="100" step="100" value="500">
               <span style="font-size: 0.78rem; color: #94a3b8;">KM sebelum jatuh tempo</span>
             </div>
           </div>
 
-          <!-- Tombol Simpan Utama di Form Body (Always Visible on Mobile) -->
-          <div style="margin-top: 0.65rem; padding-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.08);">
-            <button type="submit" class="btn-pri" style="width: 100%; padding: 0.85rem 1rem; font-size: 0.95rem; font-weight: 800; background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4); border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 0.5rem; cursor: pointer;">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>SIMPAN KOMPONEN (SAVE)</span>
-            </button>
-          </div>
-
         </div>
 
         <div class="modal-footer">
           <button type="button" class="btn-sec modal-close-trigger" onclick="closeAllModals()">Batal</button>
-          <button type="submit" class="btn-pri" style="padding: 0.65rem 1.4rem; font-weight: 800; font-size: 0.88rem; background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);">✓ Simpan Komponen (SAVE)</button>
+          <button type="submit" class="btn-pri" style="background: linear-gradient(135deg, #10b981, #059669); font-weight: 800;">
+            ✓ Simpan Komponen
+          </button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- ========================================================================
-       MODAL: INPUT CATAT SERVIS
+       MODAL: KELOLA MAINTENANCE LENGKAP
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modalMaintenanceManager">
+    <div class="modal-card" style="max-width: 540px;">
+      <div class="modal-header">
+        <div>
+          <h3>Manajemen Perawatan Mobil</h3>
+          <span style="font-size: 0.76rem; color: #94a3b8;">Pantau progres & kelola seluruh siklus servis</span>
+        </div>
+        <button type="button" class="btn-close modal-close-trigger" onclick="closeAllModals()">✕</button>
+      </div>
+
+      <div class="modal-body" style="padding: 1.1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
+          <h4 style="font-size: 0.95rem; font-weight: 700; color: #f8fafc;">Daftar Komponen Terjadwal</h4>
+          <div style="display: flex; gap: 0.45rem;">
+            <button type="button" class="btn-pri" onclick="closeAllModals(); openAddMaintenanceModal();" style="padding: 0.42rem 0.85rem; font-size: 0.78rem; background: linear-gradient(135deg, #10b981, #059669);">+ Add Komponen</button>
+            <button type="button" class="btn-pri" onclick="closeAllModals(); openServiceModal();" style="padding: 0.42rem 0.85rem; font-size: 0.78rem;">+ Catat Servis</button>
+          </div>
+        </div>
+
+        <div id="fullMaintenanceListContainer" style="display: flex; flex-direction: column; gap: 0.75rem;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-sec modal-close-trigger" onclick="closeAllModals()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL: CATAT SERVIS SELESAI
        ======================================================================== -->
   <div class="modal-backdrop" id="modalAddService">
     <div class="modal-card">
@@ -878,7 +735,7 @@
           <h3>Catat Servis Selesai</h3>
           <span style="font-size: 0.76rem; color: #94a3b8;">Reset siklus kilometer & perbarui riwayat perawatan</span>
         </div>
-        <button class="btn-close modal-close-trigger">✕</button>
+        <button type="button" class="btn-close modal-close-trigger" onclick="closeAllModals()">✕</button>
       </div>
 
       <form id="formAddService">
@@ -901,27 +758,27 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="serviceNotesInput">Catatan Tambahan / Bengkel (Opsional)</label>
-            <textarea id="serviceNotesInput" class="form-input" rows="2" placeholder="Contoh: Ganti oli Shell Helix HX8, bengkel resmi..."></textarea>
+            <label class="form-label" for="serviceNotesInput">Catatan / Merk Sparepart / Bengkel (Opsional)</label>
+            <textarea id="serviceNotesInput" class="form-input" rows="2" placeholder="Contoh: Ganti oli Shell Helix HX8, filter original, bengkel resmi..."></textarea>
           </div>
         </div>
 
         <div class="modal-footer">
           <button type="button" class="btn-sec modal-close-trigger" onclick="closeAllModals()">Batal</button>
-          <button type="submit" class="btn-pri" style="padding: 0.65rem 1.4rem; font-weight: 800;">💾 Simpan Servis (SAVE)</button>
+          <button type="submit" class="btn-pri" style="padding: 0.65rem 1.4rem; font-weight: 800;">💾 Simpan Servis</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- ========================================================================
-       MODAL: UBAH INTERVAL PERAWATAN (INSTANT SMOOTH EDIT)
+       MODAL: UBAH INTERVAL SERVIS
        ======================================================================== -->
   <div class="modal-backdrop" id="modalEditInterval">
     <div class="modal-card">
       <div class="modal-header">
         <h3 id="editIntervalTitle">Ubah Interval Servis</h3>
-        <button class="btn-close modal-close-trigger">✕</button>
+        <button type="button" class="btn-close modal-close-trigger" onclick="closeAllModals()">✕</button>
       </div>
 
       <form id="formEditInterval">
@@ -956,14 +813,14 @@
 
         <div class="modal-footer">
           <button type="button" class="btn-sec modal-close-trigger" onclick="closeAllModals()">Batal</button>
-          <button type="submit" class="btn-pri" style="padding: 0.65rem 1.4rem; font-weight: 800;">💾 Simpan Interval (SAVE)</button>
+          <button type="submit" class="btn-pri" style="padding: 0.65rem 1.4rem; font-weight: 800;">💾 Simpan Perubahan</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- ========================================================================
-       MODAL: KONFIRMASI HAPUS KOMPONEN (SAFE & CRISP)
+       MODAL: KONFIRMASI HAPUS
        ======================================================================== -->
   <div class="modal-backdrop" id="modalConfirmDelete">
     <div class="modal-card" style="max-width: 420px;">
@@ -975,7 +832,7 @@
           </svg>
           Hapus Komponen?
         </h3>
-        <button class="btn-close modal-close-trigger">✕</button>
+        <button type="button" class="btn-close modal-close-trigger" onclick="closeAllModals()">✕</button>
       </div>
 
       <div class="modal-body">
@@ -989,15 +846,25 @@
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn-sec modal-close-trigger">Batal</button>
-        <button type="button" class="btn-pri" id="btnConfirmDeleteAction" style="background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);">Ya, Hapus</button>
+        <button type="button" class="btn-sec modal-close-trigger" onclick="closeAllModals()">Batal</button>
+        <button type="button" class="btn-pri" id="btnConfirmDeleteAction" style="background: linear-gradient(135deg, #ef4444, #dc2626);">Ya, Hapus</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification Container -->
+  <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="./js/app.js?v=20260828_ultra_v9"></script>
+  <script src="./js/app.js?v=20261128_rem2"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js?v=20261128_rem2').then(reg => {
+        reg.update();
+      }).catch(err => console.log('[SW] Register error:', err));
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        console.log('[SW] New controller active - page refreshed for live updates.');
+      });
+    }
+  </script>
 </body>
 </html>

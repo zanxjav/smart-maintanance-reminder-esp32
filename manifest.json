@@ -1,7 +1,7 @@
 {
-  "name": "Vehicle Monitor SCADA",
-  "short_name": "Vehicle Monitor",
-  "description": "Real-time Automotive Telemetry, GPS Speedometer, and Predictive Maintenance",
+  "name": "Car Maintenance Reminder",
+  "short_name": "Car Maintenance",
+  "description": "Car Maintenance Reminder - Kontrol Layar OLED 3 Mode, Kalibrasi KM Mobil, Tes Lampu Dual LED, Pengaturan Speed Limit, dan Pengingat Perawatan Berkala.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

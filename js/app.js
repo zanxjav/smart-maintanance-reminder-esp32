@@ -1,23 +1,40 @@
 /**
- * VEHICLE MONITOR - STANDALONE ULTRA-FAST ENGINE & APP CONTROLLER
+ * VEHICLE MONITOR - SMART AUTOMOTIVE COCKPIT ENGINE (APP.JS)
  * 
- * 100% Standalone, Zero Dependency, 0ms UI Latency, Direct DOM Control.
+ * Fitur Lengkap:
+ * 1. Kontrol Layar OLED 3 Mode (Speedo HUD, Mode Jam, Mode Random Loop).
+ * 2. Tombol Tes Lampu Dual LED (3 Detik Terang Penuh + 5x Kedip Detak Jantung).
+ * 3. Setting KM Mobil (Kalibrasi Odometer Sesuai KM Speedometer Mobil Asli).
+ * 4. Pengaturan Batas Kecepatan (Speed Limit Alarm).
+ * 5. Manajemen & Tambah List Maintenance Reminder (Pengingat Servis Berkala).
+ * 6. Streaming Telemetri Real-time via SSE & Watchdog Offline Cerdas.
  */
 
 // ==========================================================================
-// CONSTANTS & CONFIGURATION
+// KONSTANTA & KONFIGURASI
 // ==========================================================================
 const FIREBASE_DB_URL = 'https://vehicle-monitor-esp32-default-rtdb.asia-southeast1.firebasedatabase.app';
-const STORAGE_MAINT_ITEMS = 'vmon_maintenance_items_v3';
-const STORAGE_SERVICE_HISTORY = 'vmon_service_history_v3';
-const STORAGE_SPEED_LIMIT = 'vehicle_scada_speed_limit';
-const STORAGE_DISPLAY_MODE = 'vehicle_oled_display_mode';
+const STORAGE_MAINT_ITEMS      = 'vmon_maintenance_items_v4';
+const STORAGE_SERVICE_HISTORY  = 'vmon_service_history_v4';
+const STORAGE_SPEED_LIMIT      = 'vmon_speed_limit';
+const STORAGE_DISPLAY_MODE     = 'vmon_oled_display_mode';
+const STORAGE_SAVED_ODO        = 'vmon_saved_odo';
 
-// Default clean initial items
+// Default Komponen Perawatan Awal
 const DEFAULT_ITEMS = [
   {
     id: 'maint_oli_mesin',
     name: 'Oli Mesin',
+    category: 'engine',
+    intervalKm: 10000,
+    intervalMonths: 6,
+    lastServiceOdo: 97248,
+    lastServiceDate: '2026-08-28',
+    reminderKm: 500
+  },
+  {
+    id: 'maint_filter_oli',
+    name: 'Filter Oli',
     category: 'engine',
     intervalKm: 10000,
     intervalMonths: 6,
@@ -38,34 +55,29 @@ const DEFAULT_ITEMS = [
 ];
 
 // App State
-let currentSpeed = 0;
+let currentSpeed      = 0;
 let currentSpeedLimit = 60;
-let currentOdo = 97248;
-let currentTrip = 0;
-let currentStatus = "Normal";
-let currentOledMode = 0; // 0 = Speedo HUD, 1 = Full Clock
-let isConnected = false;
-let lastDataTime = 0;
-let eventSource = null;
-let maintenanceItems = loadMaintenanceItems();
-let serviceHistory = loadServiceHistory();
+let currentOdo        = 97248;
+let currentTrip       = 0.0;
+let currentStatus     = "Normal";
+let currentOledMode   = 1; // 0: Speedo, 1: Jam, 2: Random Animasi (Default Jam)
+let isConnected       = false;
+let lastDataTime      = 0;
+let eventSource       = null;
+let satellitesCount   = 0;
+let gpsStatusStr      = "Searching...";
 
-// Clean legacy bloated keys
-(function cleanLegacyStorage() {
-  try {
-    const legacyKeys = [
-      'scada_maintenance_settings',
-      'scada_maintenance_state',
-      'scada_service_history',
-      'vehicle_scada_maintenance_settings',
-      'vehicle_scada_service_history',
-      'vmon_maintenance_items_v2',
-      'vmon_service_history_v2'
-    ];
-    legacyKeys.forEach(k => localStorage.removeItem(k));
-  } catch (e) {}
-})();
+let maintenanceItems  = loadMaintenanceItems();
+let serviceHistory    = loadServiceHistory();
 
+// Flash / Lamp Test State
+let isFlashTestActive = false;
+let flashTimer        = null;
+let flashSecRemaining = 0;
+
+// ==========================================================================
+// PERSISTENSI STORAGE LOKAL
+// ==========================================================================
 function loadMaintenanceItems() {
   try {
     const data = localStorage.getItem(STORAGE_MAINT_ITEMS);
@@ -100,27 +112,6 @@ function saveServiceHistory() {
   } catch (e) {}
 }
 
-// Category Information Helper
-function getCategoryInfo(cat) {
-  const category = (cat || 'general').toLowerCase();
-  switch (category) {
-    case 'engine':
-      return { label: 'Mesin', colorClass: 'green', iconSvg: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>' };
-    case 'transmission':
-      return { label: 'Transmisi', colorClass: 'orange', iconSvg: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>' };
-    case 'cooling':
-      return { label: 'Pendingin', colorClass: 'purple', iconSvg: '<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>' };
-    case 'brakes':
-      return { label: 'Pengereman', colorClass: 'red', iconSvg: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><line x1="12" y1="3" x2="12" y2="7"/>' };
-    case 'electrical':
-      return { label: 'Kelistrikan', colorClass: 'yellow', iconSvg: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>' };
-    case 'wheels':
-      return { label: 'Roda & Ban', colorClass: 'blue', iconSvg: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="4.93" y1="4.93" x2="9.17" y2="9.17"/><line x1="14.83" y1="14.83" x2="19.07" y2="19.07"/><line x1="14.83" y1="9.17" x2="19.07" y2="4.93"/><line x1="4.93" y1="19.07" x2="9.17" y2="14.83"/>' };
-    default:
-      return { label: 'Umum', colorClass: 'blue', iconSvg: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>' };
-  }
-}
-
 function formatNumber(num) {
   if (num === null || num === undefined || isNaN(num)) return "0";
   return Number(num).toLocaleString('id-ID');
@@ -149,7 +140,27 @@ function formatDisplayDate(dateStr) {
   }
 }
 
-// Toast notification
+function getCategoryInfo(cat) {
+  const category = (cat || 'general').toLowerCase();
+  switch (category) {
+    case 'engine':
+      return { label: 'Mesin', colorClass: 'green', iconSvg: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>' };
+    case 'transmission':
+      return { label: 'Transmisi', colorClass: 'orange', iconSvg: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>' };
+    case 'cooling':
+      return { label: 'Pendingin', colorClass: 'purple', iconSvg: '<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>' };
+    case 'brakes':
+      return { label: 'Pengereman', colorClass: 'red', iconSvg: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><line x1="12" y1="3" x2="12" y2="7"/>' };
+    case 'electrical':
+      return { label: 'Kelistrikan', colorClass: 'yellow', iconSvg: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>' };
+    case 'wheels':
+      return { label: 'Roda & Ban', colorClass: 'blue', iconSvg: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="4.93" y1="4.93" x2="9.17" y2="9.17"/><line x1="14.83" y1="14.83" x2="19.07" y2="19.07"/>' };
+    default:
+      return { label: 'Umum', colorClass: 'blue', iconSvg: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>' };
+  }
+}
+
+// Toast Notifikasi
 function showToast(message, type = 'info') {
   const container = document.getElementById('toastContainer');
   if (!container) return;
@@ -166,16 +177,14 @@ function showToast(message, type = 'info') {
       if (typeof toast.remove === 'function') toast.remove();
       else if (toast.parentNode) toast.parentNode.removeChild(toast);
     }, 250);
-  }, 2500);
+  }, 2600);
 }
 
 // ==========================================================================
-// MODAL CONTROLLERS (DIRECT DOM DISPLAY + ZERO INTERCEPTION)
+// MODAL CONTROLLERS
 // ==========================================================================
-
 function closeAllModals() {
-  const modals = document.querySelectorAll('.modal-backdrop');
-  modals.forEach(m => {
+  document.querySelectorAll('.modal-backdrop').forEach(m => {
     m.style.setProperty('display', 'none', 'important');
     m.classList.remove('open');
   });
@@ -190,6 +199,26 @@ function openModalById(modalId) {
   }
 }
 
+// 1. Modal Set KM Mobil
+function openSetOdoModal() {
+  const input = document.getElementById('inputNewOdo');
+  if (input) input.value = Math.round(currentOdo);
+  openModalById('modalSetOdo');
+}
+
+// 2. Modal Speed Limit
+function openSpeedLimitModal() {
+  const slider = document.getElementById('speedLimitRange');
+  const sliderVal = document.getElementById('speedLimitSliderVal');
+  if (slider) slider.value = currentSpeedLimit;
+  if (sliderVal) sliderVal.textContent = currentSpeedLimit;
+  document.querySelectorAll('.btn-limit-pre').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.val) === currentSpeedLimit);
+  });
+  openModalById('modalSpeedLimit');
+}
+
+// 3. Modal Tambah Maintenance
 function openAddMaintenanceModal() {
   const odoInput = document.getElementById('addMaintLastOdo');
   const dateInput = document.getElementById('addMaintLastDate');
@@ -203,11 +232,13 @@ function openAddMaintenanceModal() {
   openModalById('modalAddMaintenance');
 }
 
+// 4. Modal Manajemen Maintenance
 function openMaintenanceManager() {
   renderMaintenanceReminders();
   openModalById('modalMaintenanceManager');
 }
 
+// 5. Modal Ubah Interval
 function openEditIntervalModal(id) {
   const item = maintenanceItems.find(i => i.id === id);
   if (!item) return;
@@ -232,6 +263,31 @@ function openEditIntervalModal(id) {
   openModalById('modalEditInterval');
 }
 
+// 6. Modal Catat Servis
+function populateServiceModalDropdown() {
+  const select = document.getElementById('serviceTypeSelect');
+  if (!select) return;
+  if (maintenanceItems.length === 0) {
+    select.innerHTML = `<option value="">-- Belum ada komponen (Tambah dulu) --</option>`;
+    return;
+  }
+  select.innerHTML = maintenanceItems.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+}
+
+function openServiceModal(preselectId = null) {
+  populateServiceModalDropdown();
+  const select = document.getElementById('serviceTypeSelect');
+  const odoInput = document.getElementById('serviceOdoInput');
+  const dateInput = document.getElementById('serviceDateInput');
+
+  if (select && preselectId) select.value = preselectId;
+  if (odoInput) odoInput.value = Math.round(currentOdo);
+  if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
+
+  openModalById('modalAddService');
+}
+
+// 7. Modal Konfirmasi Hapus
 function openDeleteConfirmModal(id, name) {
   const idInput = document.getElementById('deleteTargetKey');
   const nameEl = document.getElementById('deleteTargetName');
@@ -242,74 +298,47 @@ function openDeleteConfirmModal(id, name) {
   openModalById('modalConfirmDelete');
 }
 
-function populateServiceModalDropdown() {
-  const select = document.getElementById('serviceTypeSelect');
-  if (!select) return;
-  if (maintenanceItems.length === 0) {
-    select.innerHTML = `<option value="">-- Tidak ada komponen (Tambah dulu) --</option>`;
-    return;
-  }
-  select.innerHTML = maintenanceItems.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
-}
-
-function openServiceModal(preselectId = null) {
-  populateServiceModalDropdown();
-
-  const typeSelect = document.getElementById('serviceTypeSelect');
-  const odoInput = document.getElementById('serviceOdoInput');
-  const dateInput = document.getElementById('serviceDateInput');
-
-  if (typeSelect && preselectId) typeSelect.value = preselectId;
-  if (odoInput) odoInput.value = Math.round(currentOdo);
-  if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
-
-  openModalById('modalAddService');
-}
-
-function openSpeedLimitModal() {
-  const slider = document.getElementById('speedLimitRange');
-  const sliderVal = document.getElementById('speedLimitSliderVal');
-  if (slider) slider.value = currentSpeedLimit;
-  if (sliderVal) sliderVal.textContent = currentSpeedLimit;
-  document.querySelectorAll('.btn-pre').forEach(btn => {
-    btn.classList.toggle('active', Number(btn.dataset.val) === currentSpeedLimit);
-  });
-  openModalById('modalSpeedLimit');
-}
-
 // ==========================================================================
-// OLED DISPLAY MODE SWITCHER (DIRECT REALTIME CLOUD COMMAND)
+// PENGATURAN MODE LAYAR OLED (3 MODE KONTROL)
+// Mode 0: Speedo HUD | Mode 1: Jam Digital Full | Mode 2: Mode Random
 // ==========================================================================
-
 function switchOledMode(mode) {
-  currentOledMode = Number(mode) === 1 ? 1 : 0;
+  currentOledMode = Number(mode);
+  if (currentOledMode < 0 || currentOledMode > 2) currentOledMode = 1;
+
   try {
     localStorage.setItem(STORAGE_DISPLAY_MODE, currentOledMode.toString());
   } catch (e) {}
 
-  const btnSpeedo = document.getElementById('btnOledModeSpeedo');
-  const btnClock = document.getElementById('btnOledModeClock');
-  const badgeEl = document.getElementById('oledActiveBadge');
-  const descEl = document.getElementById('oledModeDesc');
+  // Update UI Card Selection
+  const cardSpeedo = document.getElementById('cardModeSpeedo');
+  const cardClock  = document.getElementById('cardModeClock');
+  const cardRandom = document.getElementById('cardModeRandom');
+  const badgeEl    = document.getElementById('oledActiveBadge');
+  const descEl     = document.getElementById('oledModeDesc');
 
-  if (btnSpeedo) {
-    btnSpeedo.classList.toggle('active', currentOledMode === 0);
-  }
-  if (btnClock) {
-    btnClock.classList.toggle('active', currentOledMode === 1);
-  }
-  if (badgeEl) {
-    badgeEl.textContent = currentOledMode === 1 ? 'Jam Full 🕒' : 'Mode Biasa';
-    badgeEl.style.background = currentOledMode === 1 ? 'rgba(168, 85, 247, 0.2)' : 'rgba(56, 189, 248, 0.15)';
-    badgeEl.style.color = currentOledMode === 1 ? '#c084fc' : '#38bdf8';
-  }
-  if (descEl) {
-    descEl.textContent = currentOledMode === 1 
-      ? 'Tampilan: Jam Digital Ekstra Besar (Full Screen)' 
-      : 'Tampilan: Dashboard Speedometer & Info Kendaraan';
+  if (cardSpeedo) cardSpeedo.classList.toggle('active', currentOledMode === 0);
+  if (cardClock)  cardClock.classList.toggle('active', currentOledMode === 1);
+  if (cardRandom) cardRandom.classList.toggle('active', currentOledMode === 2);
+
+  let modeName = "Mode Jam";
+  let modeDesc = "Tampilan: Jam Digital Full Layar (Fullscreen Clock)";
+  let toastMsg = "Layar OLED diset ke: Mode Jam 🕒";
+
+  if (currentOledMode === 0) {
+    modeName = "Mode Speedo";
+    modeDesc = "Tampilan: Dashboard Speedometer HUD & Info Satelit";
+    toastMsg = "Layar OLED diset ke: Mode Speedo ⚡";
+  } else if (currentOledMode === 2) {
+    modeName = "Mode Random";
+    modeDesc = "Tampilan: Mode Random (Looping Jam + Equalizer + Kota Malam + Highway)";
+    toastMsg = "Layar OLED diset ke: Mode Random 🌌 (Animasi & Jam Loop)";
   }
 
-  // Non-blocking sync to Firebase Realtime Database
+  if (badgeEl) badgeEl.textContent = modeName;
+  if (descEl) descEl.textContent = modeDesc;
+
+  // Sync ke Firebase Realtime Database
   fetch(`${FIREBASE_DB_URL}/settings/displayMode.json`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -319,341 +348,160 @@ function switchOledMode(mode) {
   fetch(`${FIREBASE_DB_URL}/commands/displayMode.json`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode: currentOledMode, name: currentOledMode === 1 ? 'FULL_CLOCK' : 'SPEEDO_HUD', timestamp: Date.now() })
+    body: JSON.stringify({ mode: currentOledMode, name: modeName, timestamp: Date.now() })
   }).catch(() => {});
 
-  showToast(currentOledMode === 1 ? 'Layar OLED diset ke: Jam Full Layar 🕒' : 'Layar OLED diset ke: Mode Biasa (Speedometer)', 'info');
+  showToast(toastMsg, 'info');
 }
 
 // ==========================================================================
-// RENDER MAINTENANCE CARDS (DASHBOARD & MANAGER)
+// TOMBOL TES LAMPU (DUAL LED DIAGNOSTIC: 3S TERANG + 5X DETAK JANTUNG)
 // ==========================================================================
+function toggleFlashTest() {
+  if (isFlashTestActive) {
+    // Batalkan tes lebih awal jika sedang jalan
+    if (flashTimer) clearInterval(flashTimer);
+    isFlashTestActive = false;
+    flashSecRemaining = 0;
 
-function renderMaintenanceReminders() {
-  const odo = currentOdo;
-  let dueCount = 0;
-  let warningCount = 0;
+    const testCard = document.getElementById('flashTestCard');
+    if (testCard) testCard.classList.remove('is-testing');
 
-  const cards = maintenanceItems.map(item => {
-    const catInfo = getCategoryInfo(item.category);
-    const lastOdo = Number(item.lastServiceOdo) || 0;
-    const intervalKm = Number(item.intervalKm) || 10000;
-    const nextServiceOdo = lastOdo + intervalKm;
-    const nextServiceDate = addMonthsToDate(item.lastServiceDate, item.intervalMonths);
-    
-    const kmCovered = Math.max(0, odo - lastOdo);
-    const kmLeft = Math.max(0, nextServiceOdo - odo);
-    const progressPercent = Math.max(0, Math.min(100, Math.round((kmCovered / intervalKm) * 100)));
+    const badge = document.getElementById('flashStatusBadge');
+    if (badge) { badge.textContent = 'Standby'; badge.className = 'flash-status-badge'; }
 
-    let status = 'NORMAL';
-    if (odo >= nextServiceOdo) {
-      status = 'DUE';
-      dueCount++;
-    } else if (kmLeft <= (item.reminderKm || 500)) {
-      status = 'WARNING';
-      warningCount++;
-    }
+    const label = document.getElementById('btnFlashLabel');
+    if (label) label.textContent = 'Jalankan Tes Lampu (Dual LED)';
 
-    return {
-      ...item,
-      categoryLabel: catInfo.label,
-      colorClass: catInfo.colorClass,
-      iconSvg: catInfo.iconSvg,
-      nextServiceOdo,
-      nextServiceDate,
-      kmLeft,
-      progressPercent,
-      status
-    };
-  });
+    const sub = document.getElementById('btnFlashSub');
+    if (sub) sub.textContent = 'Klik untuk menyalakan 3 detik terang + 5x detak jantung';
 
-  // 1. Vehicle status badge
-  const statusBadge = document.getElementById('valVehicleStatus');
-  const statusSub = document.getElementById('statusSummarySubText');
-  if (statusBadge) {
-    if (dueCount > 0) {
-      statusBadge.textContent = 'Due Service';
-      statusBadge.style.background = '#fef2f2';
-      statusBadge.style.color = '#ef4444';
-      if (statusSub) statusSub.textContent = `${dueCount} komponen perlu diservis`;
-    } else if (warningCount > 0) {
-      statusBadge.textContent = 'Warning';
-      statusBadge.style.background = '#fffbeb';
-      statusBadge.style.color = '#f59e0b';
-      if (statusSub) statusSub.textContent = `${warningCount} komponen mendekati jadwal`;
-    } else {
-      statusBadge.textContent = 'Normal';
-      statusBadge.style.background = '#ecfdf5';
-      statusBadge.style.color = '#10b981';
-      if (statusSub) statusSub.textContent = 'All systems operational';
-    }
-  }
+    fetch(`${FIREBASE_DB_URL}/commands/flashTest.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active: false, timestamp: 0 })
+    }).catch(() => {});
 
-  // 2. Count badge in header
-  const countBadge = document.getElementById('mActiveCountBadge');
-  if (countBadge) {
-    countBadge.textContent = `${cards.length} Komponen`;
-  }
+    showToast('Tes lampu dihentikan. Status indikator standby.', 'info');
+  } else {
+    // Mulai tes lampu baru: 3s terang + 3.5s (5x detak jantung) = ~6.5 detik
+    isFlashTestActive = true;
+    flashSecRemaining = 7;
 
-  // 3. Dashboard Container
-  const dashContainer = document.getElementById('maintenanceListContainer');
-  if (dashContainer) {
-    if (cards.length === 0) {
-      dashContainer.innerHTML = `
-        <div style="text-align: center; padding: 2rem 1rem; color: #94a3b8; background: #131b2e; border: 1px dashed rgba(255,255,255,0.12); border-radius: 14px;">
-          <p style="font-weight: 600; font-size: 0.9rem; color: #cbd5e1;">Belum ada komponen maintenance.</p>
-          <p style="font-size: 0.78rem; margin-top: 4px; color: #94a3b8;">Klik bar "+ Add Maintenance Baru" di atas untuk menambahkan.</p>
-        </div>
-      `;
-    } else {
-      dashContainer.innerHTML = cards.map(item => {
-        const pct = item.progressPercent;
-        const statusClass = item.status.toLowerCase();
-        const statusLabel = item.status === 'DUE' ? 'Due Service' : (item.status === 'WARNING' ? 'Warning' : 'Normal');
+    const testCard = document.getElementById('flashTestCard');
+    if (testCard) testCard.classList.add('is-testing');
 
-        let barColor = '#10b981';
-        if (item.status === 'DUE') barColor = '#ef4444';
-        else if (item.status === 'WARNING') barColor = '#f59e0b';
+    const badge = document.getElementById('flashStatusBadge');
+    if (badge) { badge.textContent = '⚡ Tes Berjalan...'; badge.className = 'flash-status-badge active'; }
 
-        return `
-          <div class="m-row-item" data-id="${item.id}" onclick="openServiceModal('${item.id}')">
-            <div class="m-card-top">
-              <div class="m-left-group">
-                <div class="m-icon-box ${item.colorClass}">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    ${item.iconSvg}
-                  </svg>
-                </div>
-                <div class="m-text-info">
-                  <div style="display: flex; align-items: center; gap: 0.4rem;">
-                    <span class="m-name">${item.name}</span>
-                    <span class="m-category-pill ${item.colorClass}">${item.categoryLabel}</span>
-                  </div>
-                  <span class="m-sub">Setiap ${formatNumber(item.intervalKm)} km / ${item.intervalMonths} bln</span>
-                </div>
-              </div>
-              <div class="m-right-group">
-                <span class="m-pct-pill">${pct}%</span>
-                <span class="m-arrow">›</span>
-              </div>
-            </div>
+    const label = document.getElementById('btnFlashLabel');
+    if (label) label.textContent = 'Stop Tes (Sedang Berjalan...)';
 
-            <div class="m-card-bottom">
-              <div class="m-progress-labels">
-                <span class="m-remaining-text">${item.kmLeft > 0 ? `${formatNumber(item.kmLeft)} km lagi` : 'Jatuh tempo!'}</span>
-                <span class="m-status-tag ${statusClass}">${statusLabel}</span>
-              </div>
-              <div class="m-bar-track">
-                <div class="m-bar-fill" style="width: ${pct}%; background: ${barColor};"></div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-  }
+    const sub = document.getElementById('btnFlashSub');
+    if (sub) sub.textContent = 'Fase 1: Lampu 1 & 2 Terang (3s) ➔ Fase 2: Detak Jantung (5x)';
 
-  // 4. Full Manager Container
-  const fullContainer = document.getElementById('fullMaintenanceListContainer');
-  if (fullContainer) {
-    if (cards.length === 0) {
-      fullContainer.innerHTML = `
-        <div style="text-align: center; padding: 2.5rem 1rem; color: #94a3b8; background: #1e293b; border: 1px dashed rgba(255,255,255,0.15); border-radius: 14px;">
-          <p style="font-weight: 700; font-size: 0.95rem; color: #f8fafc;">Daftar Perawatan Masih Kosong</p>
-          <p style="font-size: 0.8rem; margin: 6px 0 14px; color: #94a3b8;">Tambahkan komponen kendaraan untuk mulai memantau.</p>
-          <button type="button" class="btn-pri" onclick="openAddMaintenanceModal();" style="padding: 0.5rem 1.1rem; font-size: 0.82rem; background: linear-gradient(135deg, #10b981, #059669);">+ Tambah Maintenance Sekarang</button>
-        </div>
-      `;
-    } else {
-      fullContainer.innerHTML = cards.map(item => {
-        const pct = item.progressPercent;
-        const statusLabel = item.status === 'DUE' ? 'DUE SERVICE' : (item.status === 'WARNING' ? 'WARNING' : 'NORMAL');
-        const statusBg = item.status === 'DUE' ? 'rgba(239,68,68,0.18)' : (item.status === 'WARNING' ? 'rgba(245,158,11,0.18)' : 'rgba(16,185,129,0.18)');
-        const statusColor = item.status === 'DUE' ? '#ef4444' : (item.status === 'WARNING' ? '#f59e0b' : '#10b981');
+    // Kirim perintah ke ESP32 via Firebase
+    const nowTs = Date.now();
+    fetch(`${FIREBASE_DB_URL}/commands/flashTest.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active: true, duration: 6500, timestamp: nowTs })
+    }).catch(() => {});
 
-        let barColor = '#10b981';
-        if (item.status === 'DUE') barColor = '#ef4444';
-        else if (item.status === 'WARNING') barColor = '#f59e0b';
+    showToast('⚡ Tes Lampu Dimulai: 3 detik terang solid + 5x kedip detak jantung! 💓', 'warning');
 
-        return `
-          <div class="modal-service-card" data-id="${item.id}" style="background: #1e293b; border: 1px solid rgba(255,255,255,0.12); padding: 1rem 1.1rem; border-radius: 14px; display: flex; flex-direction: column; gap: 0.75rem;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem;">
-              <div style="display: flex; align-items: center; gap: 0.75rem;">
-                <div class="m-icon-box ${item.colorClass}" style="width: 36px; height: 36px; border-radius: 10px;">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width: 18px; height: 18px;">
-                    ${item.iconSvg}
-                  </svg>
-                </div>
-                <div>
-                  <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
-                    <span style="font-weight: 700; font-size: 0.95rem; color: #ffffff;">${item.name}</span>
-                    <span class="m-category-pill ${item.colorClass}">${item.categoryLabel}</span>
-                  </div>
-                  <div style="font-size: 0.76rem; color: #94a3b8; margin-top: 3px;">
-                    Interval: <strong style="color: #38bdf8;">${formatNumber(item.intervalKm)} KM</strong> / <strong style="color: #38bdf8;">${item.intervalMonths} Bulan</strong>
-                  </div>
-                  <div style="font-size: 0.74rem; color: #94a3b8; margin-top: 1px;">
-                    Servis Berikutnya: <span style="color: #cbd5e1; font-weight: 600;">${formatNumber(item.nextServiceOdo)} KM</span> (${formatDisplayDate(item.nextServiceDate)})
-                  </div>
-                </div>
-              </div>
-              
-              <div style="text-align: right; flex-shrink: 0;">
-                <span style="font-weight: 700; font-size: 0.72rem; padding: 0.2rem 0.55rem; border-radius: 6px; background: ${statusBg}; color: ${statusColor};">${statusLabel}</span>
-                <div style="font-size: 0.76rem; font-weight: 700; color: #cbd5e1; margin-top: 4px;">
-                  ${item.kmLeft > 0 ? `${formatNumber(item.kmLeft)} KM lagi` : '<span style="color:#ef4444;">Jatuh tempo!</span>'}
-                </div>
-              </div>
-            </div>
+    const startTime = Date.now();
+    flashTimer = setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 3000) {
+        const left = Math.ceil((3000 - elapsed) / 1000);
+        if (badge) badge.textContent = `💡 Terang Solid (${left}s)`;
+      } else if (elapsed < 6500) {
+        const left = Math.ceil((6500 - elapsed) / 700);
+        if (badge) badge.textContent = `💓 Detak Jantung (${Math.min(5, left)}x)`;
+      } else {
+        clearInterval(flashTimer);
+        isFlashTestActive = false;
 
-            <!-- Progress bar -->
-            <div style="display: flex; flex-direction: column; gap: 0.3rem;">
-              <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #94a3b8;">
-                <span>Progres Pemakaian:</span>
-                <span style="font-weight: 700; color: ${statusColor};">${pct}%</span>
-              </div>
-              <div class="m-bar-track" style="height: 5px;">
-                <div class="m-bar-fill" style="width: ${pct}%; background: ${barColor};"></div>
-              </div>
-            </div>
+        if (testCard) testCard.classList.remove('is-testing');
+        if (badge) { badge.textContent = 'Standby'; badge.className = 'flash-status-badge'; }
+        if (label) label.textContent = 'Jalankan Tes Lampu (Dual LED)';
+        if (sub) sub.textContent = 'Klik untuk menyalakan 3 detik terang + 5x detak jantung';
 
-            <!-- Action buttons: Edit Interval, Log Service, Delete -->
-            <div style="display: flex; gap: 0.45rem; justify-content: flex-end; align-items: center; padding-top: 0.45rem; border-top: 1px solid rgba(255,255,255,0.06); flex-wrap: wrap;">
-              <button type="button" class="btn-sec" onclick="openEditIntervalModal('${item.id}');" style="padding: 0.35rem 0.7rem; font-size: 0.75rem; border-radius: 8px;">⚙️ Ubah Interval</button>
-              <button type="button" class="btn-pri" onclick="openServiceModal('${item.id}');" style="padding: 0.35rem 0.8rem; font-size: 0.75rem; border-radius: 8px;">+ Catat Servis</button>
-              <button type="button" class="btn-del-item" onclick="openDeleteConfirmModal('${item.id}', '${item.name.replace(/'/g, "\\'")}');" title="Hapus Komponen" aria-label="Hapus Komponen">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                <span>Hapus</span>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
+        showToast('✓ Tes lampu selesai dengan sukses!', 'success');
+      }
+    }, 200);
   }
 }
 
 // ==========================================================================
-// FORM SUBMIT HANDLERS (0MS ULTRA-FAST SAVE)
+// KALIBRASI / SETTING KM MOBIL
 // ==========================================================================
-
-function handleAddMaintenanceSubmit(e) {
+function handleSetOdoSubmit(e) {
   if (e) e.preventDefault();
-  const nameInput = document.getElementById('addMaintName');
-  const catSelect = document.getElementById('addMaintCategory');
-  const kmInput = document.getElementById('addMaintIntervalKm');
-  const moInput = document.getElementById('addMaintIntervalMonths');
-  const odoInput = document.getElementById('addMaintLastOdo');
-  const dateInput = document.getElementById('addMaintLastDate');
-  const reminderInput = document.getElementById('addMaintReminderKm');
+  const input = document.getElementById('inputNewOdo');
+  const newOdoVal = parseFloat(input?.value);
 
-  const name = nameInput ? nameInput.value.trim() : '';
-  if (!name) {
-    showToast('Mohon masukkan nama komponen.', 'warning');
+  if (isNaN(newOdoVal) || newOdoVal < 0 || newOdoVal > 10000000) {
+    showToast('Masukkan angka kilometer yang valid (0 - 10.000.000 KM).', 'warning');
     return;
   }
 
-  const category = catSelect ? catSelect.value : 'general';
-  const intervalKm = Number(kmInput?.value) || 10000;
-  const intervalMonths = Number(moInput?.value) || 6;
-  const lastServiceOdo = Number(odoInput?.value) || currentOdo;
-  const lastServiceDate = dateInput?.value || new Date().toISOString().split('T')[0];
-  const reminderKm = Number(reminderInput?.value) || 500;
+  currentOdo = newOdoVal;
+  try {
+    localStorage.setItem(STORAGE_SAVED_ODO, currentOdo.toString());
+  } catch (err) {}
 
-  closeAllModals();
+  // Update Tampilan DOM
+  const valOdoEl = document.getElementById('valOdo');
+  if (valOdoEl) valOdoEl.textContent = formatNumber(Math.round(currentOdo));
 
-  const id = 'maint_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
-  maintenanceItems.push({
-    id,
-    name,
-    category,
-    intervalKm,
-    intervalMonths,
-    lastServiceOdo,
-    lastServiceDate,
-    reminderKm
-  });
-
-  saveMaintenanceItems();
-  populateServiceModalDropdown();
-  renderMaintenanceReminders();
-
-  showToast(`Komponen "${name}" berhasil ditambahkan!`, 'success');
-}
-
-function handleEditIntervalSubmit(e) {
-  if (e) e.preventDefault();
-  const id = document.getElementById('editIntervalKey')?.value;
-  const kmInput = document.getElementById('editIntervalKm');
-  const moInput = document.getElementById('editIntervalMonths');
-
-  const item = maintenanceItems.find(i => i.id === id);
-  if (!item) return;
-
-  item.intervalKm = Number(kmInput?.value) || 10000;
-  item.intervalMonths = Number(moInput?.value) || 6;
-
-  closeAllModals();
-  saveMaintenanceItems();
-  renderMaintenanceReminders();
-
-  showToast(`Interval "${item.name}" berhasil diubah ke ${formatNumber(item.intervalKm)} KM!`, 'success');
-}
-
-function handleConfirmDelete() {
-  const id = document.getElementById('deleteTargetKey')?.value;
-  if (!id) return;
-
-  const idx = maintenanceItems.findIndex(i => i.id === id);
-  let name = 'Komponen';
-  if (idx !== -1) {
-    name = maintenanceItems[idx].name;
-    maintenanceItems.splice(idx, 1);
-    saveMaintenanceItems();
-  }
-
-  closeAllModals();
-  populateServiceModalDropdown();
-  renderMaintenanceReminders();
-
-  showToast(`"${name}" telah berhasil dihapus.`, 'info');
-}
-
-function handleServiceFormSubmit(e) {
-  if (e) e.preventDefault();
-  const id = document.getElementById('serviceTypeSelect')?.value;
-  const odo = document.getElementById('serviceOdoInput')?.value;
-  const date = document.getElementById('serviceDateInput')?.value;
-  const notes = document.getElementById('serviceNotesInput')?.value;
-
-  if (!id) {
-    showToast('Pilih komponen terlebih dahulu.', 'warning');
-    return;
-  }
-
-  const item = maintenanceItems.find(i => i.id === id);
-  if (item) {
-    item.lastServiceOdo = Number(odo) || currentOdo;
-    item.lastServiceDate = date || new Date().toISOString().split('T')[0];
-    saveMaintenanceItems();
-  }
-
-  serviceHistory.unshift({
-    id: 'log_' + Date.now(),
-    itemId: id,
-    name: item ? item.name : 'Servis Kendaraan',
-    odo: Number(odo) || currentOdo,
-    date: date || new Date().toISOString().split('T')[0],
-    notes: notes || '',
-    timestamp: new Date().toISOString()
-  });
-  saveServiceHistory();
+  const valOdoSyncEl = document.getElementById('valOdoSyncDisplay');
+  if (valOdoSyncEl) valOdoSyncEl.textContent = `${formatNumber(Math.round(currentOdo))} KM`;
 
   closeAllModals();
   renderMaintenanceReminders();
-  showToast('Catatan servis berhasil disimpan!', 'success');
+
+  // Kirim perintah setOdo ke ESP32 & Firebase current odo
+  const payload = { active: true, odo: currentOdo, timestamp: Date.now() };
+
+  fetch(`${FIREBASE_DB_URL}/commands/setOdo.json`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).catch(() => {});
+
+  fetch(`${FIREBASE_DB_URL}/vehicle/current/odo.json`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(currentOdo)
+  }).catch(() => {});
+
+  showToast(`✓ KM Odometer Mobil berhasil dikalibrasi ke ${formatNumber(Math.round(currentOdo))} KM!`, 'success');
 }
 
+// Reset Trip Meter
+function resetTripMeter() {
+  currentTrip = 0.0;
+  const tripEl = document.getElementById('valTrip');
+  if (tripEl) tripEl.textContent = '0.0';
+
+  fetch(`${FIREBASE_DB_URL}/vehicle/current/trip.json`, {
+    method: 'PUT',
+    body: JSON.stringify(0.0)
+  }).catch(() => {});
+
+  fetch(`${FIREBASE_DB_URL}/commands/resetTrip.json`, {
+    method: 'PUT',
+    body: JSON.stringify({ active: true, timestamp: Date.now() })
+  }).catch(() => {});
+
+  showToast('Trip meter direset ke 0.0 km', 'success');
+}
+
+// ==========================================================================
+// SETTING SPEED LIMIT
+// ==========================================================================
 function handleSpeedLimitSubmit(e) {
   if (e) e.preventDefault();
   const slider = document.getElementById('speedLimitRange');
@@ -676,12 +524,8 @@ function handleSpeedLimitSubmit(e) {
     body: JSON.stringify(val)
   }).catch(() => {});
 
-  showToast(`Speed limit diset ke ${val} km/h`, 'success');
+  showToast(`✓ Speed limit diset ke ${val} km/h`, 'success');
 }
-
-// ==========================================================================
-// SPEEDOMETER GAUGE & REDLINE ARC
-// ==========================================================================
 
 function updateRedlineArc(speedLimitVal) {
   const maxScale = 140;
@@ -752,9 +596,342 @@ function updateAnalogNeedle(speed, limit) {
 }
 
 // ==========================================================================
-// TELEMETRY SSE STREAM & WATCHDOG
+// RENDER MAINTENANCE CARDS (DASHBOARD & MANAGER)
 // ==========================================================================
+function renderMaintenanceReminders() {
+  const odo = currentOdo;
+  let dueCount = 0;
+  let warningCount = 0;
 
+  const cards = maintenanceItems.map(item => {
+    const catInfo = getCategoryInfo(item.category);
+    const lastOdo = Number(item.lastServiceOdo) || 0;
+    const intervalKm = Number(item.intervalKm) || 10000;
+    const nextServiceOdo = lastOdo + intervalKm;
+    const nextServiceDate = addMonthsToDate(item.lastServiceDate, item.intervalMonths);
+    
+    const kmCovered = Math.max(0, odo - lastOdo);
+    const kmLeft = Math.max(0, nextServiceOdo - odo);
+    const progressPercent = Math.max(0, Math.min(100, Math.round((kmCovered / intervalKm) * 100)));
+
+    let status = 'NORMAL';
+    if (odo >= nextServiceOdo) {
+      status = 'DUE';
+      dueCount++;
+    } else if (kmLeft <= (item.reminderKm || 500)) {
+      status = 'WARNING';
+      warningCount++;
+    }
+
+    return {
+      ...item,
+      categoryLabel: catInfo.label,
+      colorClass: catInfo.colorClass,
+      iconSvg: catInfo.iconSvg,
+      nextServiceOdo,
+      nextServiceDate,
+      kmLeft,
+      progressPercent,
+      status
+    };
+  });
+
+  // 1. Vehicle status badge di Metric Box
+  const statusBadge = document.getElementById('valVehicleStatus');
+  const statusSub   = document.getElementById('statusSummarySubText');
+  const statusIcon  = document.getElementById('statusIconBox');
+
+  if (statusBadge) {
+    if (dueCount > 0) {
+      statusBadge.textContent = 'Due Service';
+      statusBadge.style.color = '#ef4444';
+      if (statusIcon) {
+        statusIcon.style.background = 'rgba(239, 68, 68, 0.15)';
+        statusIcon.style.color = '#ef4444';
+      }
+      if (statusSub) statusSub.textContent = `${dueCount} komponen perlu servis`;
+    } else if (warningCount > 0) {
+      statusBadge.textContent = 'Warning';
+      statusBadge.style.color = '#f59e0b';
+      if (statusIcon) {
+        statusIcon.style.background = 'rgba(245, 158, 11, 0.15)';
+        statusIcon.style.color = '#f59e0b';
+      }
+      if (statusSub) statusSub.textContent = `${warningCount} komponen mendekati jadwal`;
+    } else {
+      statusBadge.textContent = 'Normal';
+      statusBadge.style.color = '#10b981';
+      if (statusIcon) {
+        statusIcon.style.background = 'rgba(16, 185, 129, 0.15)';
+        statusIcon.style.color = '#10b981';
+      }
+      if (statusSub) statusSub.textContent = 'Semua jadwal servis aman';
+    }
+  }
+
+  // 2. Count badge in header
+  const countBadge = document.getElementById('mActiveCountBadge');
+  if (countBadge) countBadge.textContent = `${cards.length} Komponen`;
+
+  // 3. Dashboard Container
+  const dashContainer = document.getElementById('maintenanceListContainer');
+  if (dashContainer) {
+    if (cards.length === 0) {
+      dashContainer.innerHTML = `
+        <div style="text-align: center; padding: 2rem 1rem; color: #94a3b8; background: #131b2e; border: 1px dashed rgba(255,255,255,0.12); border-radius: 14px;">
+          <p style="font-weight: 600; font-size: 0.9rem; color: #cbd5e1;">Belum ada pengingat perawatan.</p>
+          <p style="font-size: 0.78rem; margin-top: 4px; color: #94a3b8;">Klik bar "+ Tambah Pengingat Perawatan Baru" di atas untuk menambahkan.</p>
+        </div>
+      `;
+    } else {
+      dashContainer.innerHTML = cards.map(item => {
+        const pct = item.progressPercent;
+        const statusClass = item.status.toLowerCase();
+        const statusLabel = item.status === 'DUE' ? 'Jatuh Tempo' : (item.status === 'WARNING' ? 'Mendekati' : 'Aman');
+
+        let barColor = '#10b981';
+        if (item.status === 'DUE') barColor = '#ef4444';
+        else if (item.status === 'WARNING') barColor = '#f59e0b';
+
+        return `
+          <div class="m-row-item" data-id="${item.id}" onclick="openServiceModal('${item.id}')">
+            <div class="m-card-top">
+              <div class="m-left-group">
+                <div class="m-icon-box ${item.colorClass}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    ${item.iconSvg}
+                  </svg>
+                </div>
+                <div class="m-text-info">
+                  <div style="display: flex; align-items: center; gap: 0.4rem;">
+                    <span class="m-name">${item.name}</span>
+                    <span class="m-category-pill ${item.colorClass}">${item.categoryLabel}</span>
+                  </div>
+                  <span class="m-sub">Tiap ${formatNumber(item.intervalKm)} km / ${item.intervalMonths} bln • Servis: ${formatDisplayDate(item.nextServiceDate)}</span>
+                </div>
+              </div>
+              <div class="m-right-group">
+                <span class="m-pct-pill">${pct}%</span>
+                <span class="m-arrow">›</span>
+              </div>
+            </div>
+
+            <div class="m-card-bottom">
+              <div class="m-progress-labels">
+                <span class="m-remaining-text">${item.kmLeft > 0 ? `${formatNumber(item.kmLeft)} km lagi` : '⚠️ Jatuh tempo servis!'}</span>
+                <span class="m-status-tag ${statusClass}">${statusLabel}</span>
+              </div>
+              <div class="m-bar-track">
+                <div class="m-bar-fill" style="width: ${pct}%; background: ${barColor};"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  // 4. Full Manager Container
+  const fullContainer = document.getElementById('fullMaintenanceListContainer');
+  if (fullContainer) {
+    if (cards.length === 0) {
+      fullContainer.innerHTML = `
+        <div style="text-align: center; padding: 2.5rem 1rem; color: #94a3b8; background: #1e293b; border: 1px dashed rgba(255,255,255,0.15); border-radius: 14px;">
+          <p style="font-weight: 700; font-size: 0.95rem; color: #f8fafc;">Daftar Perawatan Masih Kosong</p>
+          <p style="font-size: 0.8rem; margin: 6px 0 14px; color: #94a3b8;">Tambahkan komponen kendaraan untuk mulai memantau.</p>
+          <button type="button" class="btn-pri" onclick="openAddMaintenanceModal();" style="padding: 0.5rem 1.1rem; font-size: 0.82rem; background: linear-gradient(135deg, #10b981, #059669);">+ Tambah Komponen Sekarang</button>
+        </div>
+      `;
+    } else {
+      fullContainer.innerHTML = cards.map(item => {
+        const pct = item.progressPercent;
+        const statusLabel = item.status === 'DUE' ? 'JATUH TEMPO' : (item.status === 'WARNING' ? 'WARNING' : 'AMAN');
+        const statusBg = item.status === 'DUE' ? 'rgba(239,68,68,0.18)' : (item.status === 'WARNING' ? 'rgba(245,158,11,0.18)' : 'rgba(16,185,129,0.18)');
+        const statusColor = item.status === 'DUE' ? '#ef4444' : (item.status === 'WARNING' ? '#f59e0b' : '#10b981');
+
+        let barColor = '#10b981';
+        if (item.status === 'DUE') barColor = '#ef4444';
+        else if (item.status === 'WARNING') barColor = '#f59e0b';
+
+        return `
+          <div class="modal-service-card" data-id="${item.id}" style="background: #1e293b; border: 1px solid rgba(255,255,255,0.12); padding: 1rem 1.1rem; border-radius: 14px; display: flex; flex-direction: column; gap: 0.75rem;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem;">
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <div class="m-icon-box ${item.colorClass}" style="width: 36px; height: 36px; border-radius: 10px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width: 18px; height: 18px;">
+                    ${item.iconSvg}
+                  </svg>
+                </div>
+                <div>
+                  <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                    <span style="font-weight: 700; font-size: 0.95rem; color: #ffffff;">${item.name}</span>
+                    <span class="m-category-pill ${item.colorClass}">${item.categoryLabel}</span>
+                  </div>
+                  <div style="font-size: 0.76rem; color: #94a3b8; margin-top: 3px;">
+                    Interval: <strong style="color: #38bdf8;">${formatNumber(item.intervalKm)} KM</strong> / <strong style="color: #38bdf8;">${item.intervalMonths} Bulan</strong>
+                  </div>
+                  <div style="font-size: 0.74rem; color: #94a3b8; margin-top: 1px;">
+                    Servis Berikutnya: <span style="color: #cbd5e1; font-weight: 600;">${formatNumber(item.nextServiceOdo)} KM</span> (${formatDisplayDate(item.nextServiceDate)})
+                  </div>
+                </div>
+              </div>
+              
+              <div style="text-align: right; flex-shrink: 0;">
+                <span style="font-weight: 700; font-size: 0.72rem; padding: 0.2rem 0.55rem; border-radius: 6px; background: ${statusBg}; color: ${statusColor};">${statusLabel}</span>
+                <div style="font-size: 0.76rem; font-weight: 700; color: #cbd5e1; margin-top: 4px;">
+                  ${item.kmLeft > 0 ? `${formatNumber(item.kmLeft)} KM lagi` : '<span style="color:#ef4444;">Jatuh tempo!</span>'}
+                </div>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 0.3rem;">
+              <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #94a3b8;">
+                <span>Progres Pemakaian:</span>
+                <span style="font-weight: 700; color: ${statusColor};">${pct}%</span>
+              </div>
+              <div class="m-bar-track" style="height: 5px;">
+                <div class="m-bar-fill" style="width: ${pct}%; background: ${barColor};"></div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 0.45rem; justify-content: flex-end; align-items: center; padding-top: 0.45rem; border-top: 1px solid rgba(255,255,255,0.06); flex-wrap: wrap;">
+              <button type="button" class="btn-sec" onclick="openEditIntervalModal('${item.id}');" style="padding: 0.35rem 0.7rem; font-size: 0.75rem; border-radius: 8px;">⚙️ Ubah Interval</button>
+              <button type="button" class="btn-pri" onclick="openServiceModal('${item.id}');" style="padding: 0.35rem 0.8rem; font-size: 0.75rem; border-radius: 8px;">+ Catat Servis</button>
+              <button type="button" class="btn-del-item" onclick="openDeleteConfirmModal('${item.id}', '${item.name.replace(/'/g, "\\'")}');" title="Hapus Komponen" aria-label="Hapus Komponen">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <span>Hapus</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+}
+
+// ==========================================================================
+// FORM SUBMIT HANDLERS
+// ==========================================================================
+function handleAddMaintenanceSubmit(e) {
+  if (e) e.preventDefault();
+  const nameInput     = document.getElementById('addMaintName');
+  const catSelect     = document.getElementById('addMaintCategory');
+  const kmInput       = document.getElementById('addMaintIntervalKm');
+  const moInput       = document.getElementById('addMaintIntervalMonths');
+  const odoInput      = document.getElementById('addMaintLastOdo');
+  const dateInput     = document.getElementById('addMaintLastDate');
+  const reminderInput = document.getElementById('addMaintReminderKm');
+
+  const name = nameInput ? nameInput.value.trim() : '';
+  if (!name) {
+    showToast('Mohon masukkan nama komponen.', 'warning');
+    return;
+  }
+
+  const category       = catSelect ? catSelect.value : 'general';
+  const intervalKm     = Number(kmInput?.value) || 10000;
+  const intervalMonths = Number(moInput?.value) || 6;
+  const lastServiceOdo = Number(odoInput?.value) || currentOdo;
+  const lastServiceDate = dateInput?.value || new Date().toISOString().split('T')[0];
+  const reminderKm     = Number(reminderInput?.value) || 500;
+
+  closeAllModals();
+
+  const id = 'maint_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+  maintenanceItems.push({
+    id,
+    name,
+    category,
+    intervalKm,
+    intervalMonths,
+    lastServiceOdo,
+    lastServiceDate,
+    reminderKm
+  });
+
+  saveMaintenanceItems();
+  populateServiceModalDropdown();
+  renderMaintenanceReminders();
+
+  showToast(`Komponen "${name}" berhasil ditambahkan!`, 'success');
+}
+
+function handleEditIntervalSubmit(e) {
+  if (e) e.preventDefault();
+  const id = document.getElementById('editIntervalKey')?.value;
+  const kmInput = document.getElementById('editIntervalKm');
+  const moInput = document.getElementById('editIntervalMonths');
+
+  const item = maintenanceItems.find(i => i.id === id);
+  if (!item) return;
+
+  item.intervalKm = Number(kmInput?.value) || 10000;
+  item.intervalMonths = Number(moInput?.value) || 6;
+
+  closeAllModals();
+  saveMaintenanceItems();
+  renderMaintenanceReminders();
+
+  showToast(`Interval "${item.name}" berhasil diubah ke ${formatNumber(item.intervalKm)} KM!`, 'success');
+}
+
+function handleConfirmDelete() {
+  const id = document.getElementById('deleteTargetKey')?.value;
+  if (!id) return;
+
+  const idx = maintenanceItems.findIndex(i => i.id === id);
+  let name = 'Komponen';
+  if (idx !== -1) {
+    name = maintenanceItems[idx].name;
+    maintenanceItems.splice(idx, 1);
+    saveMaintenanceItems();
+  }
+
+  closeAllModals();
+  populateServiceModalDropdown();
+  renderMaintenanceReminders();
+
+  showToast(`"${name}" telah dihapus dari pemantauan.`, 'info');
+}
+
+function handleServiceFormSubmit(e) {
+  if (e) e.preventDefault();
+  const id    = document.getElementById('serviceTypeSelect')?.value;
+  const odo   = document.getElementById('serviceOdoInput')?.value;
+  const date  = document.getElementById('serviceDateInput')?.value;
+  const notes = document.getElementById('serviceNotesInput')?.value;
+
+  if (!id) {
+    showToast('Pilih komponen terlebih dahulu.', 'warning');
+    return;
+  }
+
+  const item = maintenanceItems.find(i => i.id === id);
+  if (item) {
+    item.lastServiceOdo  = Number(odo) || currentOdo;
+    item.lastServiceDate = date || new Date().toISOString().split('T')[0];
+    saveMaintenanceItems();
+  }
+
+  serviceHistory.unshift({
+    id: 'log_' + Date.now(),
+    itemId: id,
+    name: item ? item.name : 'Servis Kendaraan',
+    odo: Number(odo) || currentOdo,
+    date: date || new Date().toISOString().split('T')[0],
+    notes: notes || '',
+    timestamp: new Date().toISOString()
+  });
+  saveServiceHistory();
+
+  closeAllModals();
+  renderMaintenanceReminders();
+  showToast('✓ Catatan servis berhasil disimpan!', 'success');
+}
+
+// ==========================================================================
+// TELEMETRI STREAMING & OFFLINE ENGINE (SSE FIREBASE)
+// ==========================================================================
 function handleIncomingTelemetry(data) {
   if (!data) return;
   lastDataTime = Date.now();
@@ -764,21 +941,73 @@ function handleIncomingTelemetry(data) {
   }
 
   const rawSpd = Number(data.rawSpeed !== undefined ? data.rawSpeed : data.speed) || 0;
-  currentSpeed = rawSpd < 2.5 ? 0 : rawSpd;
-  if (data.odo && Number(data.odo) > 0) currentOdo = Number(data.odo);
+  currentSpeed = rawSpd < 2.0 ? 0 : rawSpd;
+
+  if (data.odo !== undefined && Number(data.odo) >= 0) {
+    currentOdo = Number(data.odo);
+    try {
+      localStorage.setItem(STORAGE_SAVED_ODO, currentOdo.toString());
+    } catch (e) {}
+  }
   if (data.trip !== undefined) currentTrip = Number(data.trip);
   if (data.status) currentStatus = data.status;
+  if (data.speedLimit !== undefined) {
+    currentSpeedLimit = Number(data.speedLimit);
+    updateRedlineArc(currentSpeedLimit);
+    const limitEl = document.getElementById('valSpeedLimitDisplay');
+    if (limitEl) limitEl.textContent = `${currentSpeedLimit} km/h`;
+  }
+  if (data.satellites !== undefined) {
+    satellitesCount = Number(data.satellites) || 0;
+    const satEl = document.getElementById('gpsSatInfo');
+    if (satEl) satEl.textContent = `Satelit: ${satellitesCount} Sat`;
 
+    const subEl = document.getElementById('gpsSubtitle');
+    if (subEl) {
+      if (satellitesCount >= 4) subEl.textContent = `🛰️ GPS Terkoneksi (${satellitesCount} Satelit)`;
+      else subEl.textContent = `🛰️ GPS Mencari Sinyal (${satellitesCount} Satelit)`;
+    }
+  }
+
+  // Display Mode dari ESP32 jika berbeda
+  if (data.displayMode !== undefined && (data.displayMode >= 0 && data.displayMode <= 2)) {
+    if (data.displayMode !== currentOledMode) {
+      currentOledMode = data.displayMode;
+      const cardSpeedo = document.getElementById('cardModeSpeedo');
+      const cardClock  = document.getElementById('cardModeClock');
+      const cardRandom = document.getElementById('cardModeRandom');
+      const badgeEl    = document.getElementById('oledActiveBadge');
+      const descEl     = document.getElementById('oledModeDesc');
+
+      if (cardSpeedo) cardSpeedo.classList.toggle('active', currentOledMode === 0);
+      if (cardClock)  cardClock.classList.toggle('active', currentOledMode === 1);
+      if (cardRandom) cardRandom.classList.toggle('active', currentOledMode === 2);
+
+      const names = ["Mode Speedo", "Mode Jam", "Mode Random"];
+      const descs = [
+        "Tampilan: Dashboard Speedometer HUD & Info Satelit",
+        "Tampilan: Jam Digital Full Layar (Fullscreen Clock)",
+        "Tampilan: Mode Random (Looping Jam + Equalizer + Kota Malam + Highway)"
+      ];
+      if (badgeEl) badgeEl.textContent = names[currentOledMode];
+      if (descEl) descEl.textContent = descs[currentOledMode];
+    }
+  }
+
+  // Render Angka ke DOM
   const roundedSpeed = Math.round(currentSpeed);
-  const speedValEl = document.getElementById('valSpeed');
+  const speedValEl   = document.getElementById('valSpeed');
   const speedLargeEl = document.getElementById('valSpeedLarge');
-  if (speedValEl) speedValEl.textContent = roundedSpeed;
+  if (speedValEl)   speedValEl.textContent   = roundedSpeed;
   if (speedLargeEl) speedLargeEl.textContent = roundedSpeed;
 
   updateAnalogNeedle(currentSpeed, currentSpeedLimit);
 
   const odoEl = document.getElementById('valOdo');
   if (odoEl) odoEl.textContent = formatNumber(Math.round(currentOdo));
+
+  const odoSyncEl = document.getElementById('valOdoSyncDisplay');
+  if (odoSyncEl) odoSyncEl.textContent = `${formatNumber(Math.round(currentOdo))} KM`;
 
   const tripEl = document.getElementById('valTrip');
   if (tripEl) tripEl.textContent = currentTrip < 10 ? currentTrip.toFixed(2) : currentTrip.toFixed(1);
@@ -789,7 +1018,7 @@ function handleIncomingTelemetry(data) {
 function initTelemetry() {
   const streamUrl = `${FIREBASE_DB_URL}/vehicle/current.json`;
   
-  // Initial fetch
+  // Initial Fetch
   fetch(streamUrl)
     .then(r => r.json())
     .then(d => { if (d) handleIncomingTelemetry(d); })
@@ -812,9 +1041,9 @@ function initTelemetry() {
   fetch(`${FIREBASE_DB_URL}/settings/displayMode.json`)
     .then(r => r.json())
     .then(m => {
-      if (m !== null && (m === 0 || m === 1)) {
-        currentOledMode = m;
-        switchOledMode(m);
+      if (m !== null && (m >= 0 && m <= 2)) {
+        currentOledMode = Number(m);
+        switchOledMode(currentOledMode);
       }
     })
     .catch(() => {});
@@ -843,7 +1072,8 @@ function initTelemetry() {
     };
   } catch (err) {}
 
-  // Watchdog (1 sec)
+  // Watchdog Koneksi Cerdas (Jika tidak ada paket dari ESP32 > 3.5 detik)
+  // Data ODO & perawatan TETAP AMAN dan TIDAK hilang!
   setInterval(() => {
     if (Date.now() - lastDataTime > 3500 && isConnected) {
       isConnected = false;
@@ -863,107 +1093,63 @@ function updateConnectionBadge(online) {
   const label = document.getElementById('esp32StatusLabel');
   if (dot && label) {
     dot.className = online ? 'status-indicator-dot online' : 'status-indicator-dot offline';
-    label.textContent = online ? 'Live Telemetry' : 'Standby';
+    label.textContent = online ? 'Live Telemetry' : 'Standby (Offline)';
   }
 }
 
-// ==========================================================================
-// FLASH TEST CONTROLLER
-// ==========================================================================
-let isFlashTestActive = false;
-let flashTimer = null;
-let flashSec = 0;
-
-function toggleFlashTest() {
-  if (isFlashTestActive) {
-    if (flashTimer) clearInterval(flashTimer);
-    isFlashTestActive = false;
-    flashSec = 0;
-
-    document.getElementById('flashTestCard')?.classList.remove('is-flashing');
-    const badge = document.getElementById('flashStatusBadge');
-    if (badge) { badge.textContent = 'Standby'; badge.className = 'flash-status-badge'; }
-    const label = document.getElementById('btnFlashLabel');
-    if (label) label.textContent = 'Test Flash';
-
-    fetch(`${FIREBASE_DB_URL}/commands/flashTest.json`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ active: false, duration: 0, timestamp: Date.now() })
-    }).catch(() => {});
-
-    showToast('Flash Test selesai. Lampu indikator standby.', 'info');
-  } else {
-    isFlashTestActive = true;
-    flashSec = 5;
-
-    document.getElementById('flashTestCard')?.classList.add('is-flashing');
-    const badge = document.getElementById('flashStatusBadge');
-    if (badge) { badge.textContent = `⚡ Flashing ${flashSec}s`; badge.className = 'flash-status-badge active'; }
-    const label = document.getElementById('btnFlashLabel');
-    if (label) label.textContent = `Stop (${flashSec}s)`;
-
-    fetch(`${FIREBASE_DB_URL}/commands/flashTest.json`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ active: true, duration: 5000, timestamp: Date.now() })
-    }).catch(() => {});
-
-    showToast('⚡ Flash Test Aktif (5s): Menguji lampu oren...', 'warning');
-
-    flashTimer = setInterval(() => {
-      flashSec--;
-      if (flashSec > 0) {
-        if (badge) badge.textContent = `⚡ Flashing ${flashSec}s`;
-        if (label) label.textContent = `Stop (${flashSec}s)`;
-      } else {
-        toggleFlashTest();
-      }
-    }, 1000);
-  }
-}
-
-// ==========================================================================
-// CLOCK
-// ==========================================================================
+// ============================================================
+// JAM DIGITAL WIB
+// ============================================================
 function initClock() {
   const clockEl = document.getElementById('liveClockText');
   const update = () => {
     const now = new Date();
-    const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-    const day = now.getDate();
-    const month = months[now.getMonth()];
-    const year = now.getFullYear();
     const hrs = String(now.getHours()).padStart(2, '0');
     const mins = String(now.getMinutes()).padStart(2, '0');
-    if (clockEl) clockEl.textContent = `${day} ${month} ${year}, ${hrs}:${mins}`;
+    const secs = String(now.getSeconds()).padStart(2, '0');
+    if (clockEl) clockEl.textContent = `${hrs}:${mins}:${secs} WIB`;
   };
   update();
   setInterval(update, 1000);
 }
 
 // ==========================================================================
-// BIND ALL FUNCTIONS TO GLOBAL WINDOW SCOPE (GUARANTEED AVAILABILITY)
+// EXPOSE KE GLOBAL WINDOW
 // ==========================================================================
-window.openAddMaintenanceModal = openAddMaintenanceModal;
-window.openMaintenanceManager = openMaintenanceManager;
-window.closeAllModals = closeAllModals;
-window.switchOledMode = switchOledMode;
-window.openEditIntervalModal = openEditIntervalModal;
-window.openDeleteConfirmModal = openDeleteConfirmModal;
-window.openServiceModal = openServiceModal;
-window.openSpeedLimitModal = openSpeedLimitModal;
-window.handleAddMaintenanceSubmit = handleAddMaintenanceSubmit;
-window.handleEditIntervalSubmit = handleEditIntervalSubmit;
-window.handleConfirmDelete = handleConfirmDelete;
-window.handleServiceFormSubmit = handleServiceFormSubmit;
-window.handleSpeedLimitSubmit = handleSpeedLimitSubmit;
-window.toggleFlashTest = toggleFlashTest;
+window.openSetOdoModal             = openSetOdoModal;
+window.openSpeedLimitModal         = openSpeedLimitModal;
+window.openAddMaintenanceModal     = openAddMaintenanceModal;
+window.openMaintenanceManager      = openMaintenanceManager;
+window.openEditIntervalModal       = openEditIntervalModal;
+window.openServiceModal            = openServiceModal;
+window.openDeleteConfirmModal      = openDeleteConfirmModal;
+window.closeAllModals              = closeAllModals;
+window.switchOledMode              = switchOledMode;
+window.toggleFlashTest             = toggleFlashTest;
+window.resetTripMeter              = resetTripMeter;
+window.handleSetOdoSubmit          = handleSetOdoSubmit;
+window.handleSpeedLimitSubmit      = handleSpeedLimitSubmit;
+window.handleAddMaintenanceSubmit  = handleAddMaintenanceSubmit;
+window.handleEditIntervalSubmit    = handleEditIntervalSubmit;
+window.handleServiceFormSubmit     = handleServiceFormSubmit;
+window.handleConfirmDelete         = handleConfirmDelete;
 
 // ==========================================================================
-// BOOTSTRAP IMMEDIATELY (SYNCHRONOUS & EVENT-DRIVEN)
+// INISIALISASI APLIKASI
 // ==========================================================================
 function initApp() {
+  // Pulihkan saved ODO jika ada
+  try {
+    const savedOdo = localStorage.getItem(STORAGE_SAVED_ODO);
+    if (savedOdo && !isNaN(Number(savedOdo))) {
+      currentOdo = Number(savedOdo);
+    }
+    const savedLimit = localStorage.getItem(STORAGE_SPEED_LIMIT);
+    if (savedLimit && !isNaN(Number(savedLimit))) {
+      currentSpeedLimit = Number(savedLimit);
+    }
+  } catch (e) {}
+
   initClock();
   updateRedlineArc(currentSpeedLimit);
   updateAnalogNeedle(0, currentSpeedLimit);
@@ -971,7 +1157,7 @@ function initApp() {
   populateServiceModalDropdown();
   initTelemetry();
 
-  // Preset chips handler
+  // Preset chip 1-klik untuk tambah maintenance
   document.getElementById('addPresetChipsList')?.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip-preset-item');
     if (!chip) return;
@@ -980,11 +1166,11 @@ function initApp() {
 
     const nameInput = document.getElementById('addMaintName');
     const catSelect = document.getElementById('addMaintCategory');
-    const kmInput = document.getElementById('addMaintIntervalKm');
-    const moInput = document.getElementById('addMaintIntervalMonths');
+    const kmInput   = document.getElementById('addMaintIntervalKm');
+    const moInput   = document.getElementById('addMaintIntervalMonths');
 
     if (nameInput && chip.dataset.name) nameInput.value = chip.dataset.name;
-    if (catSelect && chip.dataset.cat) catSelect.value = chip.dataset.cat;
+    if (catSelect && chip.dataset.cat)  catSelect.value = chip.dataset.cat;
     if (kmInput && chip.dataset.km) {
       kmInput.value = chip.dataset.km;
       document.querySelectorAll('.btn-add-km-pre').forEach(b => b.classList.toggle('active', b.dataset.val === chip.dataset.km));
@@ -995,7 +1181,7 @@ function initApp() {
     }
   });
 
-  // Preset buttons
+  // Preset KM button di form tambah maintenance
   document.querySelectorAll('.btn-add-km-pre').forEach(btn => {
     btn.addEventListener('click', () => {
       const kmInput = document.getElementById('addMaintIntervalKm');
@@ -1004,6 +1190,7 @@ function initApp() {
     });
   });
 
+  // Preset Bulan button di form tambah maintenance
   document.querySelectorAll('.btn-add-mo-pre').forEach(btn => {
     btn.addEventListener('click', () => {
       const moInput = document.getElementById('addMaintIntervalMonths');
@@ -1012,66 +1199,81 @@ function initApp() {
     });
   });
 
-  // Forms
-  document.getElementById('formAddMaintenance')?.addEventListener('submit', handleAddMaintenanceSubmit);
-  document.getElementById('formEditInterval')?.addEventListener('submit', handleEditIntervalSubmit);
-  document.getElementById('formAddService')?.addEventListener('submit', handleServiceFormSubmit);
-  document.getElementById('formSpeedLimit')?.addEventListener('submit', handleSpeedLimitSubmit);
-  document.getElementById('btnConfirmDeleteAction')?.addEventListener('click', handleConfirmDelete);
-  document.getElementById('btnFlashTest')?.addEventListener('click', toggleFlashTest);
-
-  // Speed Limit Slider
-  const slider = document.getElementById('speedLimitRange');
-  const sliderVal = document.getElementById('speedLimitSliderVal');
-  if (slider) {
-    slider.addEventListener('input', (e) => {
-      const val = Number(e.target.value);
-      if (sliderVal) sliderVal.textContent = val;
-      document.querySelectorAll('.btn-pre').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.val) === val));
-    });
-  }
-
-  document.querySelectorAll('.btn-pre').forEach(btn => {
+  // Preset Odometer Mobil (+500, +1000, +5000, +10000)
+  document.querySelectorAll('.btn-odo-preset').forEach(btn => {
     btn.addEventListener('click', () => {
-      const val = Number(btn.dataset.val);
-      if (slider) slider.value = val;
-      if (sliderVal) sliderVal.textContent = val;
-      document.querySelectorAll('.btn-pre').forEach(b => b.classList.toggle('active', b === btn));
+      const input = document.getElementById('inputNewOdo');
+      if (input) {
+        const cur = parseFloat(input.value) || currentOdo;
+        const add = parseFloat(btn.dataset.add) || 0;
+        input.value = Math.round(cur + add);
+      }
     });
   });
 
-  // Bottom Tabs
+  // Preset Speed Limit buttons
+  document.querySelectorAll('.btn-limit-pre').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = Number(btn.dataset.val);
+      const slider = document.getElementById('speedLimitRange');
+      const sliderVal = document.getElementById('speedLimitSliderVal');
+      if (slider) slider.value = val;
+      if (sliderVal) sliderVal.textContent = val;
+      document.querySelectorAll('.btn-limit-pre').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  // Speed Limit Slider Event
+  const limitSlider = document.getElementById('speedLimitRange');
+  const limitValEl  = document.getElementById('speedLimitSliderVal');
+  if (limitSlider) {
+    limitSlider.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      if (limitValEl) limitValEl.textContent = val;
+      document.querySelectorAll('.btn-limit-pre').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.val) === val));
+    });
+  }
+
+  // Form Submissions
+  document.getElementById('formSetOdo')?.addEventListener('submit', handleSetOdoSubmit);
+  document.getElementById('formSpeedLimit')?.addEventListener('submit', handleSpeedLimitSubmit);
+  document.getElementById('formAddMaintenance')?.addEventListener('submit', handleAddMaintenanceSubmit);
+  document.getElementById('formEditInterval')?.addEventListener('submit', handleEditIntervalSubmit);
+  document.getElementById('formAddService')?.addEventListener('submit', handleServiceFormSubmit);
+  document.getElementById('btnConfirmDeleteAction')?.addEventListener('click', handleConfirmDelete);
+
+  // Bottom Navigation Tabs
   document.querySelectorAll('.nav-tab-item').forEach(tab => {
     tab.addEventListener('click', () => {
       document.querySelectorAll('.nav-tab-item').forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
       const tabName = tab.dataset.tab;
-      if (tabName === 'trip') {
-        fetch(`${FIREBASE_DB_URL}/vehicle/current/trip.json`, { method: 'PUT', body: JSON.stringify(0.0) }).catch(() => {});
-        fetch(`${FIREBASE_DB_URL}/commands/resetTrip.json`, { method: 'PUT', body: JSON.stringify({ active: true, timestamp: Date.now() }) }).catch(() => {});
-        currentTrip = 0;
-        const tripEl = document.getElementById('valTrip');
-        if (tripEl) tripEl.textContent = '0.0';
-        showToast('Trip meter berhasil direset ke 0.0 km', 'success');
-        setTimeout(() => {
-          document.getElementById('tabNavDashboard')?.classList.add('active');
-          tab.classList.remove('active');
-        }, 1200);
+
+      if (tabName === 'dashboard') {
+        const target = document.getElementById('sectionDashboard');
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
+      } else if (tabName === 'display') {
+        const target = document.getElementById('sectionDisplayMode');
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
+      } else if (tabName === 'odo') {
+        const target = document.getElementById('sectionOdoSync');
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
       } else if (tabName === 'maintenance') {
-        openMaintenanceManager();
-      } else if (tabName === 'settings') {
-        openSpeedLimitModal();
+        const target = document.getElementById('sectionMaintenance');
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
       }
     });
   });
 
-  // Global Backdrop click
+  // Global Backdrop Click to Close Modal
   document.querySelectorAll('.modal-backdrop').forEach(m => {
-    m.addEventListener('click', (e) => { if (e.target === m) closeAllModals(); });
+    m.addEventListener('click', (e) => {
+      if (e.target === m) closeAllModals();
+    });
   });
 }
 
-// Run immediately!
+// Jalankan saat DOM siap
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initApp);
 } else {
