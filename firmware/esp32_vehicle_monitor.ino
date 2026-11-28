@@ -85,6 +85,13 @@ volatile bool   overSpeedActive = false;
 // 2: Mode Random (Looping Jam + Animasi Equalizer, Kota Malam, Highway)
 volatile int    oledDisplayMode = 1;
 
+// Sub-Mode untuk Mode Random:
+// 0: Auto Loop semua (Jam -> Slide 1 -> Slide 2 -> Slide 3)
+// 1: Kunci Slide 1 (Equalizer Retro)
+// 2: Kunci Slide 2 (Kota Malam & Mobil)
+// 3: Kunci Slide 3 (Highway 3D Drive)
+volatile int    randomSubMode   = 0;
+
 // Flash / Lamp Test: 3 detik terang solid + 5x heartbeat flash (3.5s) = 6.5s
 volatile bool   flashTestActive    = false;
 uint64_t        lastFlashTimestamp = 0; // Timestamp terakhir (64-bit untuk JavaScript Date.now())
@@ -269,6 +276,13 @@ void loadOdo() {
     if (savedMode >= 0 && savedMode <= 2) {
         oledDisplayMode = savedMode;
         Serial.printf("[OLED] Restored Display Mode: %d\n", oledDisplayMode);
+    }
+
+    int savedRndSub = preferences.getInt("rndSub", 0);
+    if (savedRndSub >= 0 && savedRndSub <= 3) {
+        randomSubMode = savedRndSub;
+        if (randomSubMode != 0) screenPhase = randomSubMode;
+        Serial.printf("[OLED] Restored Random SubMode: %d\n", randomSubMode);
     }
 
     // Muat speed limit tersimpan
@@ -1055,11 +1069,17 @@ void updateOLED() {
     // MODE 2: MODE RANDOM (Looping Jam + Animasi Equalizer/Kota/Highway)
     // ========================================================
     if (oledDisplayMode == 2) {
-        unsigned long nowMs = millis();
-        unsigned long phaseLen = (screenPhase == 0) ? CLOCK_PHASE_MS : ANIM_PHASE_MS;
-        if (nowMs - screenPhaseStartMs >= phaseLen) {
-            screenPhaseStartMs = nowMs;
-            screenPhase = (screenPhase + 1) % SCREEN_PHASE_COUNT;
+        if (randomSubMode == 0) {
+            // Auto Loop Berputar
+            unsigned long nowMs = millis();
+            unsigned long phaseLen = (screenPhase == 0) ? CLOCK_PHASE_MS : ANIM_PHASE_MS;
+            if (nowMs - screenPhaseStartMs >= phaseLen) {
+                screenPhaseStartMs = nowMs;
+                screenPhase = (screenPhase + 1) % SCREEN_PHASE_COUNT;
+            }
+        } else {
+            // Kunci ke Slide Terpilih (1: Equalizer, 2: Kota Malam, 3: Highway)
+            screenPhase = randomSubMode;
         }
 
         display.setTextColor(SSD1306_WHITE);
@@ -1228,19 +1248,20 @@ void sendTelemetryToWeb() {
     bool isFlash     = flashTestActive;
     bool isFix       = gpsFix;
     int curDispMode  = oledDisplayMode;
+    int curRndSub    = randomSubMode;
     portEXIT_CRITICAL(&dataMux);
 
     int sendSpeed = (curSpd >= 2.0) ? (int)(curSpd + 0.5) : 0;
     double sendRawSpeed = (curSpd >= 2.0) ? curSpd : 0.0;
 
-    char json[420];
+    char json[450];
     snprintf(json, sizeof(json),
         "{\"speed\":%d,\"rawSpeed\":%.1f,\"odo\":%ld,\"trip\":%.2f,"
-        "\"speedLimit\":%d,\"displayMode\":%d,\"gps\":\"%s\",\"esp32\":\"Online\","
+        "\"speedLimit\":%d,\"displayMode\":%d,\"randomSubMode\":%d,\"gps\":\"%s\",\"esp32\":\"Online\","
         "\"status\":\"%s\",\"date\":\"%s\",\"time\":\"%s\","
         "\"lastUpdate\":\"%s\",\"lat\":%.6f,\"lng\":%.6f,\"satellites\":%d}",
         sendSpeed, sendRawSpeed, (long)(curOdo + 0.5), curTrip,
-        (int)curLimit, curDispMode, isFix ? "Connected" : "No Signal",
+        (int)curLimit, curDispMode, curRndSub, isFix ? "Connected" : "No Signal",
         (isOverSpeed || isFlash) ? "Warning" : "Normal",
         dateBuf, timeBuf, timeBuf,
         gps.location.lat(), gps.location.lng(), gps.satellites.value()
@@ -1396,6 +1417,27 @@ void syncCommandsFromWeb() {
             portEXIT_CRITICAL(&dataMux);
             preferences.putInt("dispMode", modeVal);
             Serial.printf("[DISPLAY] Mode changed to: %d\n", modeVal);
+        }
+    }
+    http.end();
+
+    // 6. Sub-Mode Animasi untuk Mode Random (0: Loop Semua, 1: Slide 1, 2: Slide 2, 3: Slide 3)
+    snprintf(urlBuf, sizeof(urlBuf), "%s/settings/randomSubMode.json", FIREBASE_HOST);
+    http.begin(firebaseClient, urlBuf);
+    http.setReuse(true);
+    http.setTimeout(800);
+    httpCode = http.GET();
+    if (httpCode == 200) {
+        int subVal = http.getString().toInt();
+        if ((subVal >= 0 && subVal <= 3) && subVal != randomSubMode) {
+            portENTER_CRITICAL(&dataMux);
+            randomSubMode = subVal;
+            if (randomSubMode != 0) {
+                screenPhase = randomSubMode;
+            }
+            portEXIT_CRITICAL(&dataMux);
+            preferences.putInt("rndSub", subVal);
+            Serial.printf("[ANIM] Random SubMode changed to: %d\n", subVal);
         }
     }
     http.end();

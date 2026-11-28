@@ -18,7 +18,11 @@ const STORAGE_MAINT_ITEMS      = 'vmon_maintenance_items_v4';
 const STORAGE_SERVICE_HISTORY  = 'vmon_service_history_v4';
 const STORAGE_SPEED_LIMIT      = 'vmon_speed_limit';
 const STORAGE_DISPLAY_MODE     = 'vmon_oled_display_mode';
+const STORAGE_RANDOM_SUB_MODE  = 'vmon_random_sub_mode';
 const STORAGE_SAVED_ODO        = 'vmon_saved_odo';
+
+let currentRandomSubMode       = 0; // 0: Auto Loop, 1: Slide 1, 2: Slide 2, 3: Slide 3
+let userModeCooldownUntil      = 0; // Mencegah polling menimpa pilihan mode user segera setelah diklik
 
 // Default Komponen Perawatan Awal
 const DEFAULT_ITEMS = [
@@ -302,13 +306,17 @@ function openDeleteConfirmModal(id, name) {
 // PENGATURAN MODE LAYAR OLED (3 MODE KONTROL)
 // Mode 0: Speedo HUD | Mode 1: Jam Digital Full | Mode 2: Mode Random
 // ==========================================================================
-function switchOledMode(mode) {
+function switchOledMode(mode, isFromUser = true) {
   currentOledMode = Number(mode);
   if (currentOledMode < 0 || currentOledMode > 2) currentOledMode = 1;
 
   try {
     localStorage.setItem(STORAGE_DISPLAY_MODE, currentOledMode.toString());
   } catch (e) {}
+
+  if (isFromUser) {
+    userModeCooldownUntil = Date.now() + 6000;
+  }
 
   // Update UI Card Selection
   const cardSpeedo = document.getElementById('cardModeSpeedo');
@@ -338,20 +346,88 @@ function switchOledMode(mode) {
   if (badgeEl) badgeEl.textContent = modeName;
   if (descEl) descEl.textContent = modeDesc;
 
-  // Sync ke Firebase Realtime Database
-  fetch(`${FIREBASE_DB_URL}/settings/displayMode.json`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(currentOledMode)
-  }).catch(() => {});
+  if (isFromUser) {
+    // Sync ke Firebase Realtime Database
+    fetch(`${FIREBASE_DB_URL}/settings/displayMode.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(currentOledMode)
+    }).catch(() => {});
 
-  fetch(`${FIREBASE_DB_URL}/commands/displayMode.json`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode: currentOledMode, name: modeName, timestamp: Date.now() })
-  }).catch(() => {});
+    fetch(`${FIREBASE_DB_URL}/commands/displayMode.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: currentOledMode, name: modeName, timestamp: Date.now() })
+    }).catch(() => {});
 
-  showToast(toastMsg, 'info');
+    showToast(toastMsg, 'info');
+  }
+}
+
+// ==========================================================================
+// KONTROL SUB-MODE ANIMASI RANDOM (4 TOMBOL: LOOP + SLIDE 1, 2, 3)
+// ==========================================================================
+function setRandomSubMode(subIndex, isFromUser = true) {
+  currentRandomSubMode = Number(subIndex);
+  if (isNaN(currentRandomSubMode) || currentRandomSubMode < 0 || currentRandomSubMode > 3) {
+    currentRandomSubMode = 0;
+  }
+
+  try {
+    localStorage.setItem(STORAGE_RANDOM_SUB_MODE, currentRandomSubMode.toString());
+  } catch (e) {}
+
+  // Jika belum di Mode Random, otomatis aktifkan Mode Random (Mode 2)
+  if (currentOledMode !== 2) {
+    switchOledMode(2, true);
+  }
+
+  updateRandomSubButtonsUI(currentRandomSubMode);
+
+  if (isFromUser) {
+    userModeCooldownUntil = Date.now() + 6000;
+
+    fetch(`${FIREBASE_DB_URL}/settings/randomSubMode.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(currentRandomSubMode)
+    }).catch(() => {});
+
+    fetch(`${FIREBASE_DB_URL}/commands/randomSubMode.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subMode: currentRandomSubMode, timestamp: Date.now() })
+    }).catch(() => {});
+
+    const names = [
+      'Loop Otomatis (Semua Slide)',
+      'Slide 1: Equalizer Retro 📊',
+      'Slide 2: Kota Malam & Mobil 🌃',
+      'Slide 3: Highway 3D Drive 🛣️'
+    ];
+    showToast(`Opsi Random diatur: ${names[currentRandomSubMode]}`, 'info');
+  }
+}
+
+function updateRandomSubButtonsUI(subMode) {
+  const btnLoop = document.getElementById('btnSubLoop');
+  const btnS1   = document.getElementById('btnSubSlide1');
+  const btnS2   = document.getElementById('btnSubSlide2');
+  const btnS3   = document.getElementById('btnSubSlide3');
+  const statusEl = document.getElementById('randomSubStatus');
+
+  if (btnLoop) btnLoop.classList.toggle('active', subMode === 0);
+  if (btnS1)   btnS1.classList.toggle('active', subMode === 1);
+  if (btnS2)   btnS2.classList.toggle('active', subMode === 2);
+  if (btnS3)   btnS3.classList.toggle('active', subMode === 3);
+
+  const statusTexts = [
+    'Status: 🔁 Loop Semua',
+    'Status: 📊 Kunci Slide 1 (Equalizer)',
+    'Status: 🌃 Kunci Slide 2 (Kota Malam)',
+    'Status: 🛣️ Kunci Slide 3 (Highway 3D)'
+  ];
+  if (statusEl) statusEl.textContent = statusTexts[subMode] || statusTexts[0];
 }
 
 // ==========================================================================
@@ -969,28 +1045,19 @@ function handleIncomingTelemetry(data) {
     }
   }
 
-  // Display Mode dari ESP32 jika berbeda
-  if (data.displayMode !== undefined && (data.displayMode >= 0 && data.displayMode <= 2)) {
-    if (data.displayMode !== currentOledMode) {
-      currentOledMode = data.displayMode;
-      const cardSpeedo = document.getElementById('cardModeSpeedo');
-      const cardClock  = document.getElementById('cardModeClock');
-      const cardRandom = document.getElementById('cardModeRandom');
-      const badgeEl    = document.getElementById('oledActiveBadge');
-      const descEl     = document.getElementById('oledModeDesc');
-
-      if (cardSpeedo) cardSpeedo.classList.toggle('active', currentOledMode === 0);
-      if (cardClock)  cardClock.classList.toggle('active', currentOledMode === 1);
-      if (cardRandom) cardRandom.classList.toggle('active', currentOledMode === 2);
-
-      const names = ["Mode Speedo", "Mode Jam", "Mode Random"];
-      const descs = [
-        "Tampilan: Dashboard Speedometer HUD & Info Satelit",
-        "Tampilan: Jam Digital Full Layar (Fullscreen Clock)",
-        "Tampilan: Mode Random (Looping Jam + Equalizer + Kota Malam + Highway)"
-      ];
-      if (badgeEl) badgeEl.textContent = names[currentOledMode];
-      if (descEl) descEl.textContent = descs[currentOledMode];
+  // Display Mode & Random SubMode dari ESP32 jika berbeda (hanya sinkron jika user tidak sedang klik)
+  if (Date.now() > userModeCooldownUntil) {
+    if (data.displayMode !== undefined && (data.displayMode >= 0 && data.displayMode <= 2)) {
+      if (data.displayMode !== currentOledMode) {
+        currentOledMode = data.displayMode;
+        switchOledMode(currentOledMode, false);
+      }
+    }
+    if (data.randomSubMode !== undefined && (data.randomSubMode >= 0 && data.randomSubMode <= 3)) {
+      if (data.randomSubMode !== currentRandomSubMode) {
+        currentRandomSubMode = data.randomSubMode;
+        updateRandomSubButtonsUI(currentRandomSubMode);
+      }
     }
   }
 
@@ -1037,13 +1104,23 @@ function initTelemetry() {
     })
     .catch(() => {});
 
-  // Fetch Display Mode
+  // Fetch Display Mode & Random SubMode
   fetch(`${FIREBASE_DB_URL}/settings/displayMode.json`)
     .then(r => r.json())
     .then(m => {
       if (m !== null && (m >= 0 && m <= 2)) {
         currentOledMode = Number(m);
-        switchOledMode(currentOledMode);
+        switchOledMode(currentOledMode, false);
+      }
+    })
+    .catch(() => {});
+
+  fetch(`${FIREBASE_DB_URL}/settings/randomSubMode.json`)
+    .then(r => r.json())
+    .then(sub => {
+      if (sub !== null && !isNaN(Number(sub))) {
+        currentRandomSubMode = Number(sub);
+        updateRandomSubButtonsUI(currentRandomSubMode);
       }
     })
     .catch(() => {});
@@ -1271,6 +1348,19 @@ function initApp() {
       if (e.target === m) closeAllModals();
     });
   });
+
+  // Explicit window bindings untuk inline HTML onclick
+  window.switchOledMode           = switchOledMode;
+  window.setRandomSubMode         = setRandomSubMode;
+  window.toggleFlashTest          = toggleFlashTest;
+  window.openSetOdoModal          = openSetOdoModal;
+  window.openSpeedLimitModal      = openSpeedLimitModal;
+  window.openAddMaintenanceModal  = openAddMaintenanceModal;
+  window.openAddServiceModal      = openAddServiceModal;
+  window.openEditIntervalModal    = openEditIntervalModal;
+  window.openDeleteModal          = openDeleteModal;
+  window.resetTrip                = resetTrip;
+  window.closeAllModals           = closeAllModals;
 }
 
 // Jalankan saat DOM siap

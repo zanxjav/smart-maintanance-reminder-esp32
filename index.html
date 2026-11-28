@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Car Maintenance Reminder</title>
-  <meta name="description" content="Car Maintenance Reminder - Kontrol Layar OLED 3 Mode, Kalibrasi KM Mobil, Tes Lampu Dual LED, Pengaturan Speed Limit, dan Pengingat Perawatan Berkala.">
+  <title>Smart Vehicle Maintenance Reminder</title>
+  <meta name="description" content="Smart Vehicle Maintenance Reminder - Kontrol Layar OLED 3 Mode, Kalibrasi KM Mobil, Tes Lampu Dual LED, Pengaturan Speed Limit, dan Pengingat Perawatan Berkala.">
 
   <!-- Cache Control (Always Fresh) -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -16,7 +16,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="CarMaintenance">
+  <meta name="apple-mobile-web-app-title" content="SmartVehicle">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg">
   <link rel="apple-touch-icon" href="./assets/icons/icon.svg">
@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=20261128_rem2">
+  <link rel="stylesheet" href="./css/style.css?v=20261128_subv3">
 </head>
 <body>
 
@@ -46,7 +46,7 @@
           </svg>
         </div>
         <div>
-          <h1 class="app-title">Car Maintenance Reminder</h1>
+          <h1 class="app-title">Smart Vehicle Maintenance Reminder</h1>
           <span class="app-subtitle" id="gpsSubtitle">🛰️ GPS: Menghubungkan...</span>
         </div>
       </div>
@@ -293,6 +293,36 @@
             </div>
             <h4 class="mode-card-title">Mode Random 🌌</h4>
             <p class="mode-card-desc">Looping otomatis: Jam Digital (10s) ➔ Equalizer Retro (7s) ➔ Kota Malam (7s) ➔ Highway Drive (7s).</p>
+          </div>
+        </div>
+
+        <!-- Panel Kontrol Sub-Mode Animasi (Khusus Mode Random: 4 Tombol Pilihan) -->
+        <div class="oled-random-subcontrol" id="randomSubControl">
+          <div class="subcontrol-title-row">
+            <span class="subcontrol-label">🎮 Kontrol Animasi Mode Random:</span>
+            <span class="subcontrol-status" id="randomSubStatus">Status: 🔁 Loop Semua</span>
+          </div>
+          <div class="random-sub-buttons-grid">
+            <button type="button" class="btn-sub-anim active" id="btnSubLoop" onclick="setRandomSubMode(0)" title="Loop seluruh jam & animasi otomatis">
+              <span class="btn-sub-icon">🔁</span>
+              <span class="btn-sub-title">Loop Otomatis</span>
+              <span class="btn-sub-badge">Semua Slide</span>
+            </button>
+            <button type="button" class="btn-sub-anim" id="btnSubSlide1" onclick="setRandomSubMode(1)" title="Kunci terus di Slide 1 (Equalizer)">
+              <span class="btn-sub-icon">📊</span>
+              <span class="btn-sub-title">Slide 1</span>
+              <span class="btn-sub-badge">Equalizer Retro</span>
+            </button>
+            <button type="button" class="btn-sub-anim" id="btnSubSlide2" onclick="setRandomSubMode(2)" title="Kunci terus di Slide 2 (Kota Malam & Mobil)">
+              <span class="btn-sub-icon">🌃</span>
+              <span class="btn-sub-title">Slide 2</span>
+              <span class="btn-sub-badge">Kota Malam</span>
+            </button>
+            <button type="button" class="btn-sub-anim" id="btnSubSlide3" onclick="setRandomSubMode(3)" title="Kunci terus di Slide 3 (Highway 3D Drive)">
+              <span class="btn-sub-icon">🛣️</span>
+              <span class="btn-sub-title">Slide 3</span>
+              <span class="btn-sub-badge">Highway 3D</span>
+            </button>
           </div>
         </div>
 
@@ -855,10 +885,10 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="./js/app.js?v=20261128_rem2"></script>
+  <script src="./js/app.js?v=20261128_subv3"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=20261128_rem2').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=20261128_subv3').then(reg => {
         reg.update();
       }).catch(err => console.log('[SW] Register error:', err));
       navigator.serviceWorker.addEventListener('controllerchange', () => {

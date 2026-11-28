@@ -1,4 +1,4 @@
-const CACHE_NAME = 'car-maintenance-reminder-20261128_v2';
+const CACHE_NAME = 'smart-vehicle-reminder-20261128_v3';
 
 // Install: Pre-cache static shell & skip waiting immediately
 self.addEventListener('install', (event) => {

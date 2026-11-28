@@ -1,7 +1,7 @@
 {
-  "name": "Car Maintenance Reminder",
-  "short_name": "Car Maintenance",
-  "description": "Car Maintenance Reminder - Kontrol Layar OLED 3 Mode, Kalibrasi KM Mobil, Tes Lampu Dual LED, Pengaturan Speed Limit, dan Pengingat Perawatan Berkala.",
+  "name": "Smart Vehicle Maintenance Reminder",
+  "short_name": "Smart Vehicle",
+  "description": "Smart Vehicle Maintenance Reminder - Kontrol Layar OLED 3 Mode, 4 Pilihan Sub-Animasi Random, Kalibrasi KM Mobil, Tes Lampu Dual LED, Pengaturan Speed Limit, dan Pengingat Perawatan Berkala.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
