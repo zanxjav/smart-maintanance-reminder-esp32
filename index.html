@@ -355,6 +355,54 @@
       </section>
 
       <!-- ====================================================================
+           SECTION: PENGATURAN KECERAHAN LAMPU (LED BRIGHTNESS SLIDER)
+           ==================================================================== -->
+      <section class="card-section led-brightness-section" id="sectionLedBrightness">
+        <div class="card-section-header">
+          <h3>Kecerahan Lampu (LED)</h3>
+          <span class="flash-status-badge active" id="ledBrightnessBadge">35%</span>
+        </div>
+
+        <div class="led-brightness-card">
+          <!-- Visual Preview & Info Level -->
+          <div class="led-slider-header">
+            <div class="led-bulb-preview-wrap">
+              <div class="led-bulb-glow" id="ledPreviewBulb">
+                <span class="led-bulb-center"></span>
+              </div>
+              <div class="led-level-info">
+                <div class="led-big-num">
+                  <span id="ledBrightnessVal">35</span><span class="led-unit">%</span>
+                </div>
+                <span class="led-level-desc" id="ledBrightnessDesc">Standar (Anti-Silau)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slider Fleksibel (0% - 100%) -->
+          <div class="led-slider-box">
+            <div class="slider-track-wrap">
+              <input type="range" id="ledBrightnessSlider" class="slider-ctrl led-slider-range" min="0" max="100" step="1" value="35" aria-label="Pengatur Kecerahan LED">
+            </div>
+            <div class="slider-labels-row">
+              <span class="slider-min-label">0% (Mati)</span>
+              <span class="slider-mid-label">50%</span>
+              <span class="slider-max-label">100% (Maks)</span>
+            </div>
+          </div>
+
+          <!-- Tombol Preset Cepat -->
+          <div class="preset-row led-preset-row">
+            <button type="button" class="btn-pre btn-led-pre" data-val="0">Mati (0%)</button>
+            <button type="button" class="btn-pre btn-led-pre" data-val="20">Redup (20%)</button>
+            <button type="button" class="btn-pre btn-led-pre active" data-val="35">Standar (35%)</button>
+            <button type="button" class="btn-pre btn-led-pre" data-val="65">Sedang (65%)</button>
+            <button type="button" class="btn-pre btn-led-pre" data-val="100">Maks (100%)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
            SECTION: KALIBRASI KM MOBIL (IKUTI KM MOBIL ASLI)
            ==================================================================== -->
       <section class="card-section odo-sync-section" id="sectionOdoSync">

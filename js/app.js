@@ -19,10 +19,14 @@ const STORAGE_SERVICE_HISTORY  = 'vmon_service_history_v4';
 const STORAGE_SPEED_LIMIT      = 'vmon_speed_limit';
 const STORAGE_DISPLAY_MODE     = 'vmon_oled_display_mode';
 const STORAGE_RANDOM_SUB_MODE  = 'vmon_random_sub_mode';
+const STORAGE_LED_BRIGHTNESS   = 'vmon_led_brightness';
 const STORAGE_SAVED_ODO        = 'vmon_saved_odo';
 
 let currentRandomSubMode       = 0; // 0: Auto Loop, 1: Slide 1, 2: Slide 2, 3: Slide 3
+let currentLedBrightness       = 35; // Default: 35% (PWM ~90, anti-silau)
 let userModeCooldownUntil      = 0; // Mencegah polling menimpa pilihan mode user segera setelah diklik
+let userLedCooldownUntil       = 0; // Mencegah polling menimpa slider brightness user
+let ledDebounceTimer           = null;
 
 // Default Komponen Perawatan Awal
 const DEFAULT_ITEMS = [
@@ -495,6 +499,78 @@ function toggleFlashTest() {
         showToast('✓ Tes lampu selesai!', 'success');
       }
     }, 200);
+  }
+}
+
+// ==========================================================================
+// PENGATURAN KECERAHAN LAMPU (LED BRIGHTNESS SLIDER 0% - 100%)
+// ==========================================================================
+function getLedBrightnessDescription(val) {
+  if (val === 0) return 'Mati Total (0%)';
+  if (val <= 20) return 'Super Redup (Malam Hari)';
+  if (val <= 45) return 'Standar (Anti-Silau)';
+  if (val <= 75) return 'Sedang (Siang Redup)';
+  return 'Maksimal (Siang Terik)';
+}
+
+function updateLedBrightnessUI(val) {
+  const num = Math.round(Number(val));
+  const valEl = document.getElementById('ledBrightnessVal');
+  const badgeEl = document.getElementById('ledBrightnessBadge');
+  const descEl = document.getElementById('ledBrightnessDesc');
+  const sliderEl = document.getElementById('ledBrightnessSlider');
+  const bulbEl = document.getElementById('ledPreviewBulb');
+
+  if (valEl) valEl.textContent = num;
+  if (badgeEl) badgeEl.textContent = `${num}%`;
+  if (descEl) descEl.textContent = getLedBrightnessDescription(num);
+  if (sliderEl && Number(sliderEl.value) !== num) sliderEl.value = num;
+
+  // Efek visual glow bohlam menyala sesuai persentase slider
+  if (bulbEl) {
+    if (num === 0) {
+      bulbEl.style.opacity = '0.25';
+      bulbEl.style.boxShadow = 'none';
+      bulbEl.style.background = '#475569';
+    } else {
+      const alpha = (0.25 + (num / 100) * 0.75).toFixed(2);
+      const blur1 = Math.round(4 + (num / 100) * 20);
+      const blur2 = Math.round(8 + (num / 100) * 36);
+      bulbEl.style.opacity = '1';
+      bulbEl.style.background = '#22c55e';
+      bulbEl.style.boxShadow = `0 0 ${blur1}px rgba(34, 197, 94, ${alpha}), 0 0 ${blur2}px rgba(34, 197, 94, ${(alpha * 0.45).toFixed(2)})`;
+    }
+  }
+
+  // Update highlight tombol preset
+  document.querySelectorAll('.btn-led-pre').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.val) === num);
+  });
+}
+
+function setLedBrightness(val, isFromUser = true) {
+  let num = Math.round(Number(val));
+  if (isNaN(num)) num = 35;
+  num = Math.max(0, Math.min(100, num));
+  currentLedBrightness = num;
+
+  try {
+    localStorage.setItem(STORAGE_LED_BRIGHTNESS, currentLedBrightness.toString());
+  } catch (e) {}
+
+  updateLedBrightnessUI(currentLedBrightness);
+
+  if (isFromUser) {
+    userLedCooldownUntil = Date.now() + 5000;
+
+    if (ledDebounceTimer) clearTimeout(ledDebounceTimer);
+    ledDebounceTimer = setTimeout(() => {
+      fetch(`${FIREBASE_DB_URL}/settings/ledBrightness.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(currentLedBrightness)
+      }).catch(() => {});
+    }, 120);
   }
 }
 
@@ -1047,6 +1123,13 @@ function handleIncomingTelemetry(data) {
         updateRandomSubButtonsUI(currentRandomSubMode);
       }
     }
+    if (Date.now() > userLedCooldownUntil && data.ledBrightness !== undefined) {
+      const bVal = Number(data.ledBrightness);
+      if (!isNaN(bVal) && bVal >= 0 && bVal <= 100 && bVal !== currentLedBrightness) {
+        currentLedBrightness = bVal;
+        updateLedBrightnessUI(currentLedBrightness);
+      }
+    }
   }
 
   // Render Angka ke DOM
@@ -1109,6 +1192,17 @@ function initTelemetry() {
       if (sub !== null && !isNaN(Number(sub))) {
         currentRandomSubMode = Number(sub);
         updateRandomSubButtonsUI(currentRandomSubMode);
+      }
+    })
+    .catch(() => {});
+
+  fetch(`${FIREBASE_DB_URL}/settings/ledBrightness.json`)
+    .then(r => r.json())
+    .then(b => {
+      if (b !== null && !isNaN(Number(b))) {
+        const val = Math.max(0, Math.min(100, Number(b)));
+        currentLedBrightness = val;
+        updateLedBrightnessUI(currentLedBrightness);
       }
     })
     .catch(() => {});
@@ -1193,6 +1287,7 @@ window.openDeleteModal             = openDeleteConfirmModal; // Alias
 window.closeAllModals              = closeAllModals;
 window.switchOledMode              = switchOledMode;
 window.setRandomSubMode            = setRandomSubMode;
+window.setLedBrightness            = setLedBrightness;
 window.toggleFlashTest             = toggleFlashTest;
 window.resetTripMeter              = resetTripMeter;
 window.resetTrip                   = resetTripMeter;         // Alias
@@ -1217,9 +1312,14 @@ function initApp() {
     if (savedLimit && !isNaN(Number(savedLimit))) {
       currentSpeedLimit = Number(savedLimit);
     }
+    const savedBrightness = localStorage.getItem(STORAGE_LED_BRIGHTNESS);
+    if (savedBrightness && !isNaN(Number(savedBrightness))) {
+      currentLedBrightness = Math.max(0, Math.min(100, Number(savedBrightness)));
+    }
   } catch (e) {}
 
   initClock();
+  updateLedBrightnessUI(currentLedBrightness);
   updateRedlineArc(currentSpeedLimit);
   updateAnalogNeedle(0, currentSpeedLimit);
   renderMaintenanceReminders();
@@ -1302,6 +1402,27 @@ function initApp() {
       document.querySelectorAll('.btn-limit-pre').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.val) === val));
     });
   }
+
+  // LED Brightness Slider Event (Input: real-time visual glow, Change: persist ke Firebase)
+  const ledSlider = document.getElementById('ledBrightnessSlider');
+  if (ledSlider) {
+    ledSlider.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      updateLedBrightnessUI(val);
+    });
+    ledSlider.addEventListener('change', (e) => {
+      const val = Number(e.target.value);
+      setLedBrightness(val, true);
+    });
+  }
+
+  // LED Brightness Preset Buttons (0%, 20%, 35%, 65%, 100%)
+  document.querySelectorAll('.btn-led-pre').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = Number(btn.dataset.val);
+      setLedBrightness(val, true);
+    });
+  });
 
   // Form Submissions
   document.getElementById('formSetOdo')?.addEventListener('submit', handleSetOdoSubmit);
