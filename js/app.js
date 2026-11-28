@@ -323,28 +323,23 @@ function switchOledMode(mode, isFromUser = true) {
   const cardClock  = document.getElementById('cardModeClock');
   const cardRandom = document.getElementById('cardModeRandom');
   const badgeEl    = document.getElementById('oledActiveBadge');
-  const descEl     = document.getElementById('oledModeDesc');
 
   if (cardSpeedo) cardSpeedo.classList.toggle('active', currentOledMode === 0);
   if (cardClock)  cardClock.classList.toggle('active', currentOledMode === 1);
   if (cardRandom) cardRandom.classList.toggle('active', currentOledMode === 2);
 
   let modeName = "Mode Jam";
-  let modeDesc = "Tampilan: Jam Digital Full Layar (Fullscreen Clock)";
-  let toastMsg = "Layar OLED diset ke: Mode Jam 🕒";
+  let toastMsg = "Mode Layar: Mode Jam";
 
   if (currentOledMode === 0) {
     modeName = "Mode Speedo";
-    modeDesc = "Tampilan: Dashboard Speedometer HUD & Info Satelit";
-    toastMsg = "Layar OLED diset ke: Mode Speedo ⚡";
+    toastMsg = "Mode Layar: Mode Speedo";
   } else if (currentOledMode === 2) {
     modeName = "Mode Random";
-    modeDesc = "Tampilan: Mode Random (Looping Jam + Equalizer + Kota Malam + Highway)";
-    toastMsg = "Layar OLED diset ke: Mode Random 🌌 (Animasi & Jam Loop)";
+    toastMsg = "Mode Layar: Mode Random";
   }
 
   if (badgeEl) badgeEl.textContent = modeName;
-  if (descEl) descEl.textContent = modeDesc;
 
   if (isFromUser) {
     // Sync ke Firebase Realtime Database
@@ -400,12 +395,12 @@ function setRandomSubMode(subIndex, isFromUser = true) {
     }).catch(() => {});
 
     const names = [
-      'Loop Otomatis (Semua Slide)',
-      'Slide 1: Equalizer Retro 📊',
-      'Slide 2: Kota Malam & Mobil 🌃',
-      'Slide 3: Highway 3D Drive 🛣️'
+      'Loop Otomatis',
+      'Slide 1 (Equalizer)',
+      'Slide 2 (Kota Malam)',
+      'Slide 3 (Jalan Tol)'
     ];
-    showToast(`Opsi Random diatur: ${names[currentRandomSubMode]}`, 'info');
+    showToast(`Mode: ${names[currentRandomSubMode]}`, 'info');
   }
 }
 
@@ -422,10 +417,10 @@ function updateRandomSubButtonsUI(subMode) {
   if (btnS3)   btnS3.classList.toggle('active', subMode === 3);
 
   const statusTexts = [
-    'Status: 🔁 Loop Semua',
-    'Status: 📊 Kunci Slide 1 (Equalizer)',
-    'Status: 🌃 Kunci Slide 2 (Kota Malam)',
-    'Status: 🛣️ Kunci Slide 3 (Highway 3D)'
+    'Loop Otomatis',
+    'Slide 1 (Equalizer)',
+    'Slide 2 (Kota Malam)',
+    'Slide 3 (Jalan Tol)'
   ];
   if (statusEl) statusEl.textContent = statusTexts[subMode] || statusTexts[0];
 }
@@ -447,10 +442,7 @@ function toggleFlashTest() {
     if (badge) { badge.textContent = 'Standby'; badge.className = 'flash-status-badge'; }
 
     const label = document.getElementById('btnFlashLabel');
-    if (label) label.textContent = 'Jalankan Tes Lampu (Dual LED)';
-
-    const sub = document.getElementById('btnFlashSub');
-    if (sub) sub.textContent = 'Klik untuk menyalakan 3 detik terang + 5x detak jantung';
+    if (label) label.textContent = 'Mulai Tes Lampu';
 
     fetch(`${FIREBASE_DB_URL}/commands/flashTest.json`, {
       method: 'PUT',
@@ -458,7 +450,7 @@ function toggleFlashTest() {
       body: JSON.stringify({ active: false, timestamp: 0 })
     }).catch(() => {});
 
-    showToast('Tes lampu dihentikan. Status indikator standby.', 'info');
+    showToast('Tes lampu dihentikan.', 'info');
   } else {
     // Mulai tes lampu baru: 3s terang + 3.5s (5x detak jantung) = ~6.5 detik
     isFlashTestActive = true;
@@ -471,10 +463,7 @@ function toggleFlashTest() {
     if (badge) { badge.textContent = '⚡ Tes Berjalan...'; badge.className = 'flash-status-badge active'; }
 
     const label = document.getElementById('btnFlashLabel');
-    if (label) label.textContent = 'Stop Tes (Sedang Berjalan...)';
-
-    const sub = document.getElementById('btnFlashSub');
-    if (sub) sub.textContent = 'Fase 1: Lampu 1 & 2 Terang (3s) ➔ Fase 2: Detak Jantung (5x)';
+    if (label) label.textContent = 'Stop Tes';
 
     // Kirim perintah ke ESP32 via Firebase
     const nowTs = Date.now();
@@ -484,27 +473,26 @@ function toggleFlashTest() {
       body: JSON.stringify({ active: true, duration: 6500, timestamp: nowTs })
     }).catch(() => {});
 
-    showToast('⚡ Tes Lampu Dimulai: 3 detik terang solid + 5x kedip detak jantung! 💓', 'warning');
+    showToast('⚡ Tes Lampu Dimulai', 'warning');
 
     const startTime = Date.now();
     flashTimer = setInterval(() => {
       const elapsed = Date.now() - startTime;
       if (elapsed < 3000) {
         const left = Math.ceil((3000 - elapsed) / 1000);
-        if (badge) badge.textContent = `💡 Terang Solid (${left}s)`;
+        if (badge) badge.textContent = `💡 Terang (${left}s)`;
       } else if (elapsed < 6500) {
         const left = Math.ceil((6500 - elapsed) / 700);
-        if (badge) badge.textContent = `💓 Detak Jantung (${Math.min(5, left)}x)`;
+        if (badge) badge.textContent = `⚡ Kedip (${Math.min(5, left)}x)`;
       } else {
         clearInterval(flashTimer);
         isFlashTestActive = false;
 
         if (testCard) testCard.classList.remove('is-testing');
         if (badge) { badge.textContent = 'Standby'; badge.className = 'flash-status-badge'; }
-        if (label) label.textContent = 'Jalankan Tes Lampu (Dual LED)';
-        if (sub) sub.textContent = 'Klik untuk menyalakan 3 detik terang + 5x detak jantung';
+        if (label) label.textContent = 'Mulai Tes Lampu';
 
-        showToast('✓ Tes lampu selesai dengan sukses!', 'success');
+        showToast('✓ Tes lampu selesai!', 'success');
       }
     }, 200);
   }

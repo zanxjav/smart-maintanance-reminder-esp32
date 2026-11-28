@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=20261128_subv3">
+  <link rel="stylesheet" href="./css/style.css?v=20261128_clean">
 </head>
 <body>
 
@@ -71,10 +71,7 @@
       <!-- Section: Hero Dashboard Speedometer -->
       <section class="card-section speed-hero-card" id="sectionDashboard">
         <div class="card-section-header">
-          <div>
-            <h2>Dashboard Speedometer</h2>
-            <p>Pemantauan kecepatan & sensor GPS real-time</p>
-          </div>
+          <h2>Speedometer</h2>
           <span class="mode-live-pill" id="heroModeBadge">HUD Live</span>
         </div>
 
@@ -192,28 +189,20 @@
             <span class="box-val" id="valTrip">0.0</span>
             <span class="box-unit">km</span>
           </div>
-
-          <div class="box-bottom-desc">
-            <span>Jarak perjalanan saat ini</span>
-          </div>
         </div>
 
         <!-- 3. ODOMETER CARD (DENGAN SET KM MOBIL) -->
         <div class="metric-box odo-box" id="cardOdo">
           <div class="box-top">
-            <span class="box-title">Odometer Mobil</span>
+            <span class="box-title">Odometer</span>
             <button type="button" class="btn-action-corner orange" onclick="openSetOdoModal()" title="Kalibrasi KM">
               ⚙️ Set KM
             </button>
           </div>
           
           <div class="box-middle">
-            <span class="box-val" id="valOdo">97,248</span>
+            <span class="box-val" id="valOdo">97,564</span>
             <span class="box-unit">km</span>
-          </div>
-
-          <div class="box-bottom-desc">
-            <span>Sinkron dengan odometer mobil</span>
           </div>
         </div>
 
@@ -244,10 +233,7 @@
            ==================================================================== -->
       <section class="card-section oled-control-section" id="sectionDisplayMode">
         <div class="card-section-header">
-          <div>
-            <h3>Pengaturan Layar OLED (3 Mode)</h3>
-            <p>Pilih tampilan yang ditampilkan pada layar ESP32 mobil Anda</p>
-          </div>
+          <h3>Mode Layar OLED</h3>
           <span class="oled-active-tag" id="oledActiveBadge">Mode Jam</span>
         </div>
 
@@ -263,8 +249,7 @@
               </div>
               <span class="mode-radio-dot"></span>
             </div>
-            <h4 class="mode-card-title">Mode Jam 🕒</h4>
-            <p class="mode-card-desc">Jam digital fullscreen ekstra besar, tanggal lengkap WIB, mini speed & mini ODO.</p>
+            <h4 class="mode-card-title">Mode Jam</h4>
           </div>
 
           <!-- Mode 0: Mode Speedo -->
@@ -277,8 +262,7 @@
               </div>
               <span class="mode-radio-dot"></span>
             </div>
-            <h4 class="mode-card-title">Mode Speedo ⚡</h4>
-            <p class="mode-card-desc">Dashboard speedometer HUD, angka kecepatan besar, sinyal satelit, ODO & Trip.</p>
+            <h4 class="mode-card-title">Mode Speedo</h4>
           </div>
 
           <!-- Mode 2: Mode Random -->
@@ -291,44 +275,34 @@
               </div>
               <span class="mode-radio-dot"></span>
             </div>
-            <h4 class="mode-card-title">Mode Random 🌌</h4>
-            <p class="mode-card-desc">Looping otomatis: Jam Digital (10s) ➔ Equalizer Retro (7s) ➔ Kota Malam (7s) ➔ Highway Drive (7s).</p>
+            <h4 class="mode-card-title">Mode Random</h4>
           </div>
         </div>
 
-        <!-- Panel Kontrol Sub-Mode Animasi (Khusus Mode Random: 4 Tombol Pilihan) -->
+        <!-- Panel Kontrol Sub-Mode Animasi (Mode Random) -->
         <div class="oled-random-subcontrol" id="randomSubControl">
           <div class="subcontrol-title-row">
-            <span class="subcontrol-label">🎮 Kontrol Animasi Mode Random:</span>
-            <span class="subcontrol-status" id="randomSubStatus">Status: 🔁 Loop Semua</span>
+            <span class="subcontrol-label">Opsi Mode Random:</span>
+            <span class="subcontrol-status" id="randomSubStatus">Loop Otomatis</span>
           </div>
           <div class="random-sub-buttons-grid">
-            <button type="button" class="btn-sub-anim active" id="btnSubLoop" onclick="setRandomSubMode(0)" title="Loop seluruh jam & animasi otomatis">
+            <button type="button" class="btn-sub-anim active" id="btnSubLoop" onclick="setRandomSubMode(0)">
               <span class="btn-sub-icon">🔁</span>
-              <span class="btn-sub-title">Loop Otomatis</span>
-              <span class="btn-sub-badge">Semua Slide</span>
+              <span class="btn-sub-title">Loop</span>
             </button>
-            <button type="button" class="btn-sub-anim" id="btnSubSlide1" onclick="setRandomSubMode(1)" title="Kunci terus di Slide 1 (Equalizer)">
+            <button type="button" class="btn-sub-anim" id="btnSubSlide1" onclick="setRandomSubMode(1)">
               <span class="btn-sub-icon">📊</span>
               <span class="btn-sub-title">Slide 1</span>
-              <span class="btn-sub-badge">Equalizer Retro</span>
             </button>
-            <button type="button" class="btn-sub-anim" id="btnSubSlide2" onclick="setRandomSubMode(2)" title="Kunci terus di Slide 2 (Kota Malam & Mobil)">
+            <button type="button" class="btn-sub-anim" id="btnSubSlide2" onclick="setRandomSubMode(2)">
               <span class="btn-sub-icon">🌃</span>
               <span class="btn-sub-title">Slide 2</span>
-              <span class="btn-sub-badge">Kota Malam</span>
             </button>
-            <button type="button" class="btn-sub-anim" id="btnSubSlide3" onclick="setRandomSubMode(3)" title="Kunci terus di Slide 3 (Highway 3D Drive)">
+            <button type="button" class="btn-sub-anim" id="btnSubSlide3" onclick="setRandomSubMode(3)">
               <span class="btn-sub-icon">🛣️</span>
               <span class="btn-sub-title">Slide 3</span>
-              <span class="btn-sub-badge">Highway 3D</span>
             </button>
           </div>
-        </div>
-
-        <div class="oled-mode-status-bar">
-          <span class="oled-mode-status-icon">💡</span>
-          <span class="oled-mode-status-text" id="oledModeDesc">Tampilan Layar Saat Ini: Jam Digital Full Layar (Fullscreen Clock)</span>
         </div>
       </section>
 
@@ -337,15 +311,12 @@
            ==================================================================== -->
       <section class="card-section lamp-test-section" id="sectionLampTest">
         <div class="card-section-header">
-          <div>
-            <h3>Tes Lampu Indikator (Dual LED)</h3>
-            <p>Uji lampu hijau (Pin 3) & lampu oren (Pin 4) langsung dari HP</p>
-          </div>
+          <h3>Tes Lampu</h3>
           <span class="flash-status-badge" id="flashStatusBadge">Standby</span>
         </div>
 
         <div class="lamp-test-card" id="flashTestCard">
-          <!-- Visualisasi 2 Lampu LED -->
+          <!-- Visual Minimalis 2 Lampu LED -->
           <div class="lamp-dual-preview">
             <div class="lamp-preview-unit" id="lampPreviewGreen">
               <div class="lamp-bulb green">
@@ -353,11 +324,6 @@
                 <span class="lamp-filament"></span>
               </div>
               <span class="lamp-label">LED Hijau (Pin 3)</span>
-              <span class="lamp-sub-label">Normal / PWM Dimmed</span>
-            </div>
-
-            <div class="lamp-preview-separator">
-              <span class="lamp-heart-icon" id="lampHeartIcon">💓</span>
             </div>
 
             <div class="lamp-preview-unit" id="lampPreviewOrange">
@@ -366,28 +332,14 @@
                 <span class="lamp-filament"></span>
               </div>
               <span class="lamp-label">LED Oren (Pin 4)</span>
-              <span class="lamp-sub-label">Warning Indicator</span>
             </div>
           </div>
 
-          <!-- Deskripsi Alur Tes -->
-          <div class="lamp-test-steps-info">
-            <div class="step-item">
-              <span class="step-num">1</span>
-              <span>Kedua lampu menyala <strong>terang penuh selama 3 detik</strong></span>
-            </div>
-            <div class="step-item">
-              <span class="step-num">2</span>
-              <span>Dilanjutkan <strong>kedip detak jantung (heartbeat) 5 kali</strong></span>
-            </div>
-          </div>
-
-          <!-- Tombol Trigger Tes Lampu -->
+          <!-- Tombol Tes Lampu Simple -->
           <button type="button" class="btn-lamp-test-big" id="btnFlashTest" onclick="toggleFlashTest()" aria-label="Mulai Tes Lampu">
             <span class="btn-lamp-icon" id="btnFlashIcon">⚡</span>
             <div class="btn-lamp-text-group">
-              <span class="btn-lamp-title" id="btnFlashLabel">Jalankan Tes Lampu (Dual LED)</span>
-              <span class="btn-lamp-sub" id="btnFlashSub">Klik untuk menyalakan 3 detik terang + 5x detak jantung</span>
+              <span class="btn-lamp-title" id="btnFlashLabel">Mulai Tes Lampu</span>
             </div>
           </button>
         </div>
@@ -398,11 +350,10 @@
            ==================================================================== -->
       <section class="card-section odo-sync-section" id="sectionOdoSync">
         <div class="card-section-header">
-          <div>
-            <h3>Setting KM Mobil (Kalibrasi Odometer)</h3>
-            <p>Samakan angka KM pada alat dengan speedometer mobil fisik Anda</p>
-          </div>
-          <button type="button" class="section-view-all" onclick="openSetOdoModal()">Kalibrasi</button>
+          <h3>Setting KM Mobil</h3>
+          <button type="button" class="btn-pri" onclick="openSetOdoModal()" style="padding: 0.45rem 1rem; font-size: 0.82rem; font-weight: 700;">
+            ⚙️ Atur KM
+          </button>
         </div>
 
         <div class="odo-sync-card">
@@ -417,14 +368,10 @@
               </svg>
             </div>
             <div class="odo-meta-info">
-              <span class="odo-current-label">KM Alat Saat Ini:</span>
-              <span class="odo-current-val" id="valOdoSyncDisplay">97,248 KM</span>
-              <span class="odo-explanation">Tersimpan di memori alat. Saat mobil jalan, alat otomatis menghitung & mengikuti KM mobil secara mandiri.</span>
+              <span class="odo-current-label">KM Saat Ini</span>
+              <span class="odo-current-val" id="valOdoSyncDisplay">97,564 KM</span>
             </div>
           </div>
-          <button type="button" class="btn-pri" onclick="openSetOdoModal()" style="padding: 0.65rem 1.1rem; font-size: 0.85rem; font-weight: 700; white-space: nowrap;">
-            ⚙️ Atur KM Mobil
-          </button>
         </div>
       </section>
 
@@ -440,7 +387,7 @@
           <button type="button" class="section-view-all" id="btnViewAllMaintenance" onclick="openMaintenanceManager()">Kelola Semua</button>
         </div>
 
-        <!-- Tombol Tambah Maintenance Baru (Prominent & Eye-Catching) -->
+        <!-- Tombol Tambah Maintenance Baru -->
         <button type="button" class="btn-add-maint-bar" id="btnOpenAddMaintenanceQuick" onclick="openAddMaintenanceModal()" aria-label="Tambah Komponen Perawatan">
           <div class="btn-add-maint-left">
             <div class="btn-add-maint-icon">
@@ -449,10 +396,7 @@
                 <line x1="5" y1="12" x2="19" y2="12"/>
               </svg>
             </div>
-            <div class="btn-add-maint-text">
-              <span class="btn-add-maint-title">+ Tambah Pengingat Perawatan Baru</span>
-              <span class="btn-add-maint-sub">Atur interval ganti oli, kampas rem, ban, busi, dan komponen lainnya</span>
-            </div>
+            <span class="btn-add-maint-title">+ Tambah Jadwal Servis</span>
           </div>
           <span class="btn-add-maint-arrow">›</span>
         </button>
@@ -885,10 +829,10 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="./js/app.js?v=20261128_subv3"></script>
+  <script src="./js/app.js?v=20261128_clean"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=20261128_subv3').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=20261128_clean').then(reg => {
         reg.update();
       }).catch(err => console.log('[SW] Register error:', err));
       navigator.serviceWorker.addEventListener('controllerchange', () => {
