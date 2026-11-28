@@ -92,6 +92,12 @@ volatile int    oledDisplayMode = 1;
 // 3: Kunci Slide 3 (Highway 3D Drive)
 volatile int    randomSubMode   = 0;
 
+#define CLOCK_PHASE_MS      10000UL   // jam digital: 10 detik
+#define ANIM_PHASE_MS       7000UL    // tiap animasi: 7 detik
+#define SCREEN_PHASE_COUNT  4
+volatile int           screenPhase        = 0;
+volatile unsigned long screenPhaseStartMs = 0;
+
 // Flash / Lamp Test: 3 detik terang solid + 5x heartbeat flash (3.5s) = 6.5s
 volatile bool   flashTestActive    = false;
 uint64_t        lastFlashTimestamp = 0; // Timestamp terakhir (64-bit untuk JavaScript Date.now())
@@ -514,11 +520,7 @@ void checkHourlyChime() {
 //   0 = Jam digital (10 dtk) | 1 = Equalizer retro (7 dtk)
 //   2 = Kota malam + mobil samping (7 dtk) | 3 = Highway malam pandangan belakang (7 dtk)
 // ============================================================
-#define CLOCK_PHASE_MS  10000UL   // jam digital: 10 detik
-#define ANIM_PHASE_MS   7000UL    // tiap animasi: 7 detik
-#define SCREEN_PHASE_COUNT 4
-int screenPhase = 0;
-unsigned long screenPhaseStartMs = 0;
+// (Definisi screenPhase & durasi dipindah ke blok state global di bagian atas)
 
 // ============================================================
 // RETRO EQUALIZER FULLSCREEN
