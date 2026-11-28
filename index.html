@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=20261128_clean">
+  <link rel="stylesheet" href="./css/style.css?v=20261128_v4_fixed">
 </head>
 <body>
 
@@ -829,10 +829,10 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="./js/app.js?v=20261128_clean"></script>
+  <script src="./js/app.js?v=20261128_v4_fixed"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=20261128_clean').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=20261128_v4_fixed').then(reg => {
         reg.update();
       }).catch(err => console.log('[SW] Register error:', err));
       navigator.serviceWorker.addEventListener('controllerchange', () => {

@@ -1187,11 +1187,15 @@ window.openAddMaintenanceModal     = openAddMaintenanceModal;
 window.openMaintenanceManager      = openMaintenanceManager;
 window.openEditIntervalModal       = openEditIntervalModal;
 window.openServiceModal            = openServiceModal;
+window.openAddServiceModal         = openServiceModal;       // Alias
 window.openDeleteConfirmModal      = openDeleteConfirmModal;
+window.openDeleteModal             = openDeleteConfirmModal; // Alias
 window.closeAllModals              = closeAllModals;
 window.switchOledMode              = switchOledMode;
+window.setRandomSubMode            = setRandomSubMode;
 window.toggleFlashTest             = toggleFlashTest;
 window.resetTripMeter              = resetTripMeter;
+window.resetTrip                   = resetTripMeter;         // Alias
 window.handleSetOdoSubmit          = handleSetOdoSubmit;
 window.handleSpeedLimitSubmit      = handleSpeedLimitSubmit;
 window.handleAddMaintenanceSubmit  = handleAddMaintenanceSubmit;
@@ -1336,19 +1340,6 @@ function initApp() {
       if (e.target === m) closeAllModals();
     });
   });
-
-  // Explicit window bindings untuk inline HTML onclick
-  window.switchOledMode           = switchOledMode;
-  window.setRandomSubMode         = setRandomSubMode;
-  window.toggleFlashTest          = toggleFlashTest;
-  window.openSetOdoModal          = openSetOdoModal;
-  window.openSpeedLimitModal      = openSpeedLimitModal;
-  window.openAddMaintenanceModal  = openAddMaintenanceModal;
-  window.openAddServiceModal      = openAddServiceModal;
-  window.openEditIntervalModal    = openEditIntervalModal;
-  window.openDeleteModal          = openDeleteModal;
-  window.resetTrip                = resetTrip;
-  window.closeAllModals           = closeAllModals;
 }
 
 // Jalankan saat DOM siap
