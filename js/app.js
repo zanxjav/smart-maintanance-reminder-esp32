@@ -452,9 +452,9 @@ function toggleFlashTest() {
 
     showToast('Tes lampu dihentikan.', 'info');
   } else {
-    // Mulai tes lampu baru: 3s terang + 3.5s (5x detak jantung) = ~6.5 detik
+    // Mulai tes lampu baru: 3s terang + 6s (5x detak jantung santai fade PWM) = 9.0 detik
     isFlashTestActive = true;
-    flashSecRemaining = 7;
+    flashSecRemaining = 9;
 
     const testCard = document.getElementById('flashTestCard');
     if (testCard) testCard.classList.add('is-testing');
@@ -470,7 +470,7 @@ function toggleFlashTest() {
     fetch(`${FIREBASE_DB_URL}/commands/flashTest.json`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ active: true, duration: 6500, timestamp: nowTs })
+      body: JSON.stringify({ active: true, duration: 9000, timestamp: nowTs })
     }).catch(() => {});
 
     showToast('⚡ Tes Lampu Dimulai', 'warning');
@@ -481,9 +481,9 @@ function toggleFlashTest() {
       if (elapsed < 3000) {
         const left = Math.ceil((3000 - elapsed) / 1000);
         if (badge) badge.textContent = `💡 Terang (${left}s)`;
-      } else if (elapsed < 6500) {
-        const left = Math.ceil((6500 - elapsed) / 700);
-        if (badge) badge.textContent = `⚡ Kedip (${Math.min(5, left)}x)`;
+      } else if (elapsed < 9000) {
+        const left = Math.ceil((9000 - elapsed) / 1200);
+        if (badge) badge.textContent = `⚡ Detak Jantung (${Math.min(5, Math.max(1, left))}x)`;
       } else {
         clearInterval(flashTimer);
         isFlashTestActive = false;

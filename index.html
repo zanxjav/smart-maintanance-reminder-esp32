@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Smart Vehicle Maintenance Reminder</title>
-  <meta name="description" content="Smart Vehicle Maintenance Reminder - Kontrol Layar OLED 3 Mode, Kalibrasi KM Mobil, Tes Lampu Dual LED, Pengaturan Speed Limit, dan Pengingat Perawatan Berkala.">
+  <meta name="description"
+    content="Smart Vehicle Maintenance Reminder - Kontrol Layar OLED 3 Mode, Kalibrasi KM Mobil, Tes Lampu Dual LED, Pengaturan Speed Limit, dan Pengingat Perawatan Berkala.">
 
   <!-- Cache Control (Always Fresh) -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -24,10 +26,12 @@
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
 
   <link rel="stylesheet" href="./css/style.css?v=20261128_v4_fixed">
 </head>
+
 <body>
 
   <!-- Main Mobile/Tablet Viewport Canvas -->
@@ -39,10 +43,11 @@
     <header class="top-nav">
       <div class="nav-left">
         <div class="brand-logo-box">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="5" width="20" height="14" rx="3"/>
-            <circle cx="7" cy="12" r="2"/>
-            <path d="M13 12h5"/>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="3" />
+            <circle cx="7" cy="12" r="2" />
+            <path d="M13 12h5" />
           </svg>
         </div>
         <div>
@@ -52,7 +57,8 @@
       </div>
 
       <div class="nav-right">
-        <button type="button" class="connection-status-btn" id="btnEsp32Status" aria-label="Status Telemetri" title="Status Koneksi ESP32">
+        <button type="button" class="connection-status-btn" id="btnEsp32Status" aria-label="Status Telemetri"
+          title="Status Koneksi ESP32">
           <span class="status-indicator-dot online" id="esp32Dot"></span>
           <span class="status-indicator-label" id="esp32StatusLabel">Live Telemetry</span>
         </button>
@@ -67,7 +73,7 @@
          MAIN CONTENT AREA
          ====================================================================== -->
     <main class="main-content">
-      
+
       <!-- Section: Hero Dashboard Speedometer -->
       <section class="card-section speed-hero-card" id="sectionDashboard">
         <div class="card-section-header">
@@ -141,9 +147,9 @@
         <div class="speed-limit-banner" id="btnOpenSpeedLimit" onclick="openSpeedLimitModal()" style="cursor: pointer;">
           <div class="speed-limit-banner-left">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="12" y1="16" x2="12" y2="12"/>
-              <line x1="12" y1="8" x2="12.01" y2="8"/>
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
             </svg>
             <span>Speed Limit Alarm: <strong id="valSpeedLimitDisplay">60 km/h</strong></span>
           </div>
@@ -153,19 +159,19 @@
 
       <!-- 2x2 Quick Metrics Grid -->
       <section class="metrics-2x2-grid">
-        
+
         <!-- 1. SPEED CARD -->
         <div class="metric-box speed-box" id="cardSpeed">
           <div class="box-top">
             <span class="box-title">Kecepatan GPS</span>
             <div class="box-icon-circle blue">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/>
-                <polygon points="12 8 8 12 12 16 14 11 12 8"/>
+                <circle cx="12" cy="12" r="10" />
+                <polygon points="12 8 8 12 12 16 14 11 12 8" />
               </svg>
             </div>
           </div>
-          
+
           <div class="box-middle">
             <span class="box-val" id="valSpeed">0</span>
             <span class="box-unit">km/h</span>
@@ -184,7 +190,7 @@
               Reset
             </button>
           </div>
-          
+
           <div class="box-middle">
             <span class="box-val" id="valTrip">0.0</span>
             <span class="box-unit">km</span>
@@ -199,7 +205,7 @@
               ⚙️ Set KM
             </button>
           </div>
-          
+
           <div class="box-middle">
             <span class="box-val" id="valOdo">97,564</span>
             <span class="box-unit">km</span>
@@ -212,11 +218,11 @@
             <span class="box-title">Kondisi Servis</span>
             <div class="box-icon-circle status-ok" id="statusIconBox">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="20 6 9 17 4 12"/>
+                <polyline points="20 6 9 17 4 12" />
               </svg>
             </div>
           </div>
-          
+
           <div class="box-middle">
             <span class="box-val status-val" id="valVehicleStatus">Normal</span>
           </div>
@@ -243,8 +249,8 @@
             <div class="mode-card-header">
               <div class="mode-icon-circle purple">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10"/>
-                  <polyline points="12 6 12 12 16 14"/>
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
                 </svg>
               </div>
               <span class="mode-radio-dot"></span>
@@ -257,7 +263,8 @@
             <div class="mode-card-header">
               <div class="mode-icon-circle blue">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                  <path
+                    d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
                 </svg>
               </div>
               <span class="mode-radio-dot"></span>
@@ -270,7 +277,8 @@
             <div class="mode-card-header">
               <div class="mode-icon-circle green">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                  <polygon
+                    points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                 </svg>
               </div>
               <span class="mode-radio-dot"></span>
@@ -336,7 +344,8 @@
           </div>
 
           <!-- Tombol Tes Lampu Simple -->
-          <button type="button" class="btn-lamp-test-big" id="btnFlashTest" onclick="toggleFlashTest()" aria-label="Mulai Tes Lampu">
+          <button type="button" class="btn-lamp-test-big" id="btnFlashTest" onclick="toggleFlashTest()"
+            aria-label="Mulai Tes Lampu">
             <span class="btn-lamp-icon" id="btnFlashIcon">⚡</span>
             <div class="btn-lamp-text-group">
               <span class="btn-lamp-title" id="btnFlashLabel">Mulai Tes Lampu</span>
@@ -351,7 +360,8 @@
       <section class="card-section odo-sync-section" id="sectionOdoSync">
         <div class="card-section-header">
           <h3>Setting KM Mobil</h3>
-          <button type="button" class="btn-pri" onclick="openSetOdoModal()" style="padding: 0.45rem 1rem; font-size: 0.82rem; font-weight: 700;">
+          <button type="button" class="btn-pri" onclick="openSetOdoModal()"
+            style="padding: 0.45rem 1rem; font-size: 0.82rem; font-weight: 700;">
             ⚙️ Atur KM
           </button>
         </div>
@@ -360,11 +370,11 @@
           <div class="odo-sync-left">
             <div class="odo-icon-box">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="2" y="6" width="20" height="12" rx="2"/>
-                <line x1="6" y1="12" x2="6.01" y2="12"/>
-                <line x1="10" y1="12" x2="10.01" y2="12"/>
-                <line x1="14" y1="12" x2="14.01" y2="12"/>
-                <line x1="18" y1="12" x2="18.01" y2="12"/>
+                <rect x="2" y="6" width="20" height="12" rx="2" />
+                <line x1="6" y1="12" x2="6.01" y2="12" />
+                <line x1="10" y1="12" x2="10.01" y2="12" />
+                <line x1="14" y1="12" x2="14.01" y2="12" />
+                <line x1="18" y1="12" x2="18.01" y2="12" />
               </svg>
             </div>
             <div class="odo-meta-info">
@@ -384,16 +394,18 @@
             <h3>Pengingat Perawatan Mobil</h3>
             <span class="m-count-badge" id="mActiveCountBadge">0 Komponen</span>
           </div>
-          <button type="button" class="section-view-all" id="btnViewAllMaintenance" onclick="openMaintenanceManager()">Kelola Semua</button>
+          <button type="button" class="section-view-all" id="btnViewAllMaintenance"
+            onclick="openMaintenanceManager()">Kelola Semua</button>
         </div>
 
         <!-- Tombol Tambah Maintenance Baru -->
-        <button type="button" class="btn-add-maint-bar" id="btnOpenAddMaintenanceQuick" onclick="openAddMaintenanceModal()" aria-label="Tambah Komponen Perawatan">
+        <button type="button" class="btn-add-maint-bar" id="btnOpenAddMaintenanceQuick"
+          onclick="openAddMaintenanceModal()" aria-label="Tambah Komponen Perawatan">
           <div class="btn-add-maint-left">
             <div class="btn-add-maint-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                <line x1="12" y1="5" x2="12" y2="19"/>
-                <line x1="5" y1="12" x2="19" y2="12"/>
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
             </div>
             <span class="btn-add-maint-title">+ Tambah Jadwal Servis</span>
@@ -416,10 +428,10 @@
       <!-- 1. Dashboard Tab -->
       <button type="button" class="nav-tab-item active" id="tabNavDashboard" data-tab="dashboard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="7"/>
-          <rect x="14" y="3" width="7" height="7"/>
-          <rect x="14" y="14" width="7" height="7"/>
-          <rect x="3" y="14" width="7" height="7"/>
+          <rect x="3" y="3" width="7" height="7" />
+          <rect x="14" y="3" width="7" height="7" />
+          <rect x="14" y="14" width="7" height="7" />
+          <rect x="3" y="14" width="7" height="7" />
         </svg>
         <span>Dashboard</span>
       </button>
@@ -427,9 +439,9 @@
       <!-- 2. Layar & Lampu Tab -->
       <button type="button" class="nav-tab-item" id="tabNavDisplay" data-tab="display">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="2" y="3" width="20" height="14" rx="2"/>
-          <line x1="8" y1="21" x2="16" y2="21"/>
-          <line x1="12" y1="17" x2="12" y2="21"/>
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <line x1="8" y1="21" x2="16" y2="21" />
+          <line x1="12" y1="17" x2="12" y2="21" />
         </svg>
         <span>Layar & Lampu</span>
       </button>
@@ -437,8 +449,8 @@
       <!-- 3. KM & Limit Tab -->
       <button type="button" class="nav-tab-item" id="tabNavOdo" data-tab="odo">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/>
-          <polyline points="12 6 12 12 16 14"/>
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
         </svg>
         <span>KM & Limit</span>
       </button>
@@ -446,7 +458,8 @@
       <!-- 4. Maintenance Tab -->
       <button type="button" class="nav-tab-item" id="tabNavMaintenance" data-tab="maintenance">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+          <path
+            d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
         </svg>
         <span>Perawatan</span>
       </button>
@@ -462,7 +475,8 @@
       <div class="modal-header">
         <div>
           <h3>⚙️ Set KM Odometer Mobil</h3>
-          <span style="font-size: 0.76rem; color: #94a3b8;">Sesuaikan KM pada alat dengan angka speedometer mobil Anda</span>
+          <span style="font-size: 0.76rem; color: #94a3b8;">Sesuaikan KM pada alat dengan angka speedometer mobil
+            Anda</span>
         </div>
         <button type="button" class="btn-close modal-close-trigger" onclick="closeAllModals()">✕</button>
       </div>
@@ -471,12 +485,15 @@
         <div class="modal-body">
           <div class="odo-helper-callout">
             <span style="font-size: 1.1rem;">🚗</span>
-            <p>Masukkan angka total kilometer yang tertera pada odometer dashboard speedometer mobil fisik Anda saat ini. Alat akan otomatis melanjutkan pencatatan jarak tempuh dari angka ini.</p>
+            <p>Masukkan angka total kilometer yang tertera pada odometer dashboard speedometer mobil fisik Anda saat
+              ini. Alat akan otomatis melanjutkan pencatatan jarak tempuh dari angka ini.</p>
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="inputNewOdo">Odometer Mobil Aktual (KM) <span style="color:#ef4444;">*</span></label>
-            <input type="number" id="inputNewOdo" class="form-input text-big-bold" required min="0" max="9999999" placeholder="Contoh: 97248" value="97248">
+            <label class="form-label" for="inputNewOdo">Odometer Mobil Aktual (KM) <span
+                style="color:#ef4444;">*</span></label>
+            <input type="number" id="inputNewOdo" class="form-input text-big-bold" required min="0" max="9999999"
+              placeholder="Contoh: 97248" value="97248">
           </div>
 
           <div class="preset-row-label">Preset Penyesuaian Cepat:</div>
@@ -488,13 +505,15 @@
           </div>
 
           <p style="font-size: 0.74rem; color: #94a3b8; margin-top: 0.5rem;">
-            * Nilai ini akan disimpan secara permanen di memori flash ESP32 (Preferences NVS). Walaupun alat dimatikan atau tanpa internet, angka KM tetap tersimpan aman.
+            * Nilai ini akan disimpan secara permanen di memori flash ESP32 (Preferences NVS). Walaupun alat dimatikan
+            atau tanpa internet, angka KM tetap tersimpan aman.
           </p>
         </div>
 
         <div class="modal-footer">
           <button type="button" class="btn-sec modal-close-trigger" onclick="closeAllModals()">Batal</button>
-          <button type="submit" class="btn-pri" style="background: linear-gradient(135deg, #f59e0b, #d97706); font-weight: 800;">
+          <button type="submit" class="btn-pri"
+            style="background: linear-gradient(135deg, #f59e0b, #d97706); font-weight: 800;">
             💾 Simpan & Kalibrasi KM
           </button>
         </div>
@@ -518,7 +537,8 @@
       <form id="formSpeedLimit">
         <div class="modal-body">
           <p style="font-size: 0.82rem; color: var(--text-muted);">
-            Tentukan ambang batas kecepatan. Jika mobil melaju melebihi batas ini, layar OLED akan berkedip <strong>"! OVERSPEED !"</strong> dan lampu oren berkedip cepat.
+            Tentukan ambang batas kecepatan. Jika mobil melaju melebihi batas ini, layar OLED akan berkedip <strong>"!
+              OVERSPEED !"</strong> dan lampu oren berkedip cepat.
           </p>
 
           <div class="limiter-slider-box">
@@ -564,31 +584,46 @@
 
       <form id="formAddMaintenance">
         <div class="modal-body">
-          
+
           <!-- Rekomendasi Preset Cepat -->
           <div class="form-group">
             <label class="form-label">Pilih Cepat Komponen Umum</label>
             <div class="preset-chips-scroll" id="addPresetChipsList">
-              <button type="button" class="chip-preset-item" data-name="Oli Mesin" data-cat="engine" data-km="10000" data-mo="6">Oli Mesin</button>
-              <button type="button" class="chip-preset-item" data-name="Filter Oli" data-cat="engine" data-km="10000" data-mo="6">Filter Oli</button>
-              <button type="button" class="chip-preset-item" data-name="Filter Udara" data-cat="engine" data-km="20000" data-mo="12">Filter Udara</button>
-              <button type="button" class="chip-preset-item" data-name="Radiator Coolant" data-cat="cooling" data-km="40000" data-mo="12">Radiator Coolant</button>
-              <button type="button" class="chip-preset-item" data-name="Oli Transmisi" data-cat="transmission" data-km="40000" data-mo="24">Oli Transmisi</button>
-              <button type="button" class="chip-preset-item" data-name="Minyak Rem" data-cat="brakes" data-km="20000" data-mo="12">Minyak Rem</button>
-              <button type="button" class="chip-preset-item" data-name="Kampas Rem" data-cat="brakes" data-km="30000" data-mo="18">Kampas Rem</button>
-              <button type="button" class="chip-preset-item" data-name="Busi" data-cat="engine" data-km="20000" data-mo="12">Busi</button>
-              <button type="button" class="chip-preset-item" data-name="V-Belt / Fanbelt" data-cat="engine" data-km="40000" data-mo="24">V-Belt / Fanbelt</button>
-              <button type="button" class="chip-preset-item" data-name="Aki 12V" data-cat="electrical" data-km="50000" data-mo="24">Aki 12V</button>
-              <button type="button" class="chip-preset-item" data-name="Rotasi / Ganti Ban" data-cat="wheels" data-km="40000" data-mo="36">Rotasi / Ganti Ban</button>
-              <button type="button" class="chip-preset-item" data-name="Spooring & Balancing" data-cat="wheels" data-km="10000" data-mo="6">Spooring & Balancing</button>
-              <button type="button" class="chip-preset-item" data-name="Karet Wiper" data-cat="general" data-km="20000" data-mo="12">Karet Wiper</button>
+              <button type="button" class="chip-preset-item" data-name="Oli Mesin" data-cat="engine" data-km="10000"
+                data-mo="6">Oli Mesin</button>
+              <button type="button" class="chip-preset-item" data-name="Filter Oli" data-cat="engine" data-km="10000"
+                data-mo="6">Filter Oli</button>
+              <button type="button" class="chip-preset-item" data-name="Filter Udara" data-cat="engine" data-km="20000"
+                data-mo="12">Filter Udara</button>
+              <button type="button" class="chip-preset-item" data-name="Radiator Coolant" data-cat="cooling"
+                data-km="40000" data-mo="12">Radiator Coolant</button>
+              <button type="button" class="chip-preset-item" data-name="Oli Transmisi" data-cat="transmission"
+                data-km="40000" data-mo="24">Oli Transmisi</button>
+              <button type="button" class="chip-preset-item" data-name="Minyak Rem" data-cat="brakes" data-km="20000"
+                data-mo="12">Minyak Rem</button>
+              <button type="button" class="chip-preset-item" data-name="Kampas Rem" data-cat="brakes" data-km="30000"
+                data-mo="18">Kampas Rem</button>
+              <button type="button" class="chip-preset-item" data-name="Busi" data-cat="engine" data-km="20000"
+                data-mo="12">Busi</button>
+              <button type="button" class="chip-preset-item" data-name="V-Belt / Fanbelt" data-cat="engine"
+                data-km="40000" data-mo="24">V-Belt / Fanbelt</button>
+              <button type="button" class="chip-preset-item" data-name="Aki 12V" data-cat="electrical" data-km="50000"
+                data-mo="24">Aki 12V</button>
+              <button type="button" class="chip-preset-item" data-name="Rotasi / Ganti Ban" data-cat="wheels"
+                data-km="40000" data-mo="36">Rotasi / Ganti Ban</button>
+              <button type="button" class="chip-preset-item" data-name="Spooring & Balancing" data-cat="wheels"
+                data-km="10000" data-mo="6">Spooring & Balancing</button>
+              <button type="button" class="chip-preset-item" data-name="Karet Wiper" data-cat="general" data-km="20000"
+                data-mo="12">Karet Wiper</button>
             </div>
           </div>
 
           <!-- Nama Komponen -->
           <div class="form-group">
-            <label class="form-label" for="addMaintName">Nama Komponen / Perawatan <span style="color:#ef4444;">*</span></label>
-            <input type="text" id="addMaintName" class="form-input" required placeholder="Contoh: Oli Mesin, Kampas Rem, V-Belt, dll.">
+            <label class="form-label" for="addMaintName">Nama Komponen / Perawatan <span
+                style="color:#ef4444;">*</span></label>
+            <input type="text" id="addMaintName" class="form-input" required
+              placeholder="Contoh: Oli Mesin, Kampas Rem, V-Belt, dll.">
           </div>
 
           <!-- Kategori -->
@@ -608,9 +643,11 @@
           <!-- Interval KM & Bulan Grid -->
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
             <div class="form-group">
-              <label class="form-label" for="addMaintIntervalKm">Interval Jarak (KM) <span style="color:#ef4444;">*</span></label>
-              <input type="number" id="addMaintIntervalKm" class="form-input" required min="500" step="500" placeholder="10000" value="10000">
-              
+              <label class="form-label" for="addMaintIntervalKm">Interval Jarak (KM) <span
+                  style="color:#ef4444;">*</span></label>
+              <input type="number" id="addMaintIntervalKm" class="form-input" required min="500" step="500"
+                placeholder="10000" value="10000">
+
               <div class="preset-row" style="justify-content: flex-start; margin-top: 0.35rem; gap: 0.3rem;">
                 <button type="button" class="btn-pre btn-add-km-pre" data-val="5000">5k</button>
                 <button type="button" class="btn-pre btn-add-km-pre active" data-val="10000">10k</button>
@@ -620,9 +657,11 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="addMaintIntervalMonths">Interval Waktu (Bulan) <span style="color:#ef4444;">*</span></label>
-              <input type="number" id="addMaintIntervalMonths" class="form-input" required min="1" max="60" placeholder="6" value="6">
-              
+              <label class="form-label" for="addMaintIntervalMonths">Interval Waktu (Bulan) <span
+                  style="color:#ef4444;">*</span></label>
+              <input type="number" id="addMaintIntervalMonths" class="form-input" required min="1" max="60"
+                placeholder="6" value="6">
+
               <div class="preset-row" style="justify-content: flex-start; margin-top: 0.35rem; gap: 0.3rem;">
                 <button type="button" class="btn-pre btn-add-mo-pre" data-val="3">3 bln</button>
                 <button type="button" class="btn-pre btn-add-mo-pre active" data-val="6">6 bln</button>
@@ -636,7 +675,8 @@
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
             <div class="form-group">
               <label class="form-label" for="addMaintLastOdo">Odometer Terakhir Servis (KM)</label>
-              <input type="number" id="addMaintLastOdo" class="form-input" required placeholder="Contoh: 97248" value="97248">
+              <input type="number" id="addMaintLastOdo" class="form-input" required placeholder="Contoh: 97248"
+                value="97248">
             </div>
 
             <div class="form-group">
@@ -649,7 +689,8 @@
           <div class="form-group">
             <label class="form-label" for="addMaintReminderKm">Peringatan Warna Kuning (Warning Threshold)</label>
             <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <input type="number" id="addMaintReminderKm" class="form-input" style="flex: 1;" min="100" step="100" value="500">
+              <input type="number" id="addMaintReminderKm" class="form-input" style="flex: 1;" min="100" step="100"
+                value="500">
               <span style="font-size: 0.78rem; color: #94a3b8;">KM sebelum jatuh tempo</span>
             </div>
           </div>
@@ -658,7 +699,8 @@
 
         <div class="modal-footer">
           <button type="button" class="btn-sec modal-close-trigger" onclick="closeAllModals()">Batal</button>
-          <button type="submit" class="btn-pri" style="background: linear-gradient(135deg, #10b981, #059669); font-weight: 800;">
+          <button type="submit" class="btn-pri"
+            style="background: linear-gradient(135deg, #10b981, #059669); font-weight: 800;">
             ✓ Simpan Komponen
           </button>
         </div>
@@ -680,11 +722,15 @@
       </div>
 
       <div class="modal-body" style="padding: 1.1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
           <h4 style="font-size: 0.95rem; font-weight: 700; color: #f8fafc;">Daftar Komponen Terjadwal</h4>
           <div style="display: flex; gap: 0.45rem;">
-            <button type="button" class="btn-pri" onclick="closeAllModals(); openAddMaintenanceModal();" style="padding: 0.42rem 0.85rem; font-size: 0.78rem; background: linear-gradient(135deg, #10b981, #059669);">+ Add Komponen</button>
-            <button type="button" class="btn-pri" onclick="closeAllModals(); openServiceModal();" style="padding: 0.42rem 0.85rem; font-size: 0.78rem;">+ Catat Servis</button>
+            <button type="button" class="btn-pri" onclick="closeAllModals(); openAddMaintenanceModal();"
+              style="padding: 0.42rem 0.85rem; font-size: 0.78rem; background: linear-gradient(135deg, #10b981, #059669);">+
+              Add Komponen</button>
+            <button type="button" class="btn-pri" onclick="closeAllModals(); openServiceModal();"
+              style="padding: 0.42rem 0.85rem; font-size: 0.78rem;">+ Catat Servis</button>
           </div>
         </div>
 
@@ -733,13 +779,15 @@
 
           <div class="form-group">
             <label class="form-label" for="serviceNotesInput">Catatan / Merk Sparepart / Bengkel (Opsional)</label>
-            <textarea id="serviceNotesInput" class="form-input" rows="2" placeholder="Contoh: Ganti oli Shell Helix HX8, filter original, bengkel resmi..."></textarea>
+            <textarea id="serviceNotesInput" class="form-input" rows="2"
+              placeholder="Contoh: Ganti oli Shell Helix HX8, filter original, bengkel resmi..."></textarea>
           </div>
         </div>
 
         <div class="modal-footer">
           <button type="button" class="btn-sec modal-close-trigger" onclick="closeAllModals()">Batal</button>
-          <button type="submit" class="btn-pri" style="padding: 0.65rem 1.4rem; font-weight: 800;">💾 Simpan Servis</button>
+          <button type="submit" class="btn-pri" style="padding: 0.65rem 1.4rem; font-weight: 800;">💾 Simpan
+            Servis</button>
         </div>
       </form>
     </div>
@@ -758,11 +806,12 @@
       <form id="formEditInterval">
         <div class="modal-body">
           <input type="hidden" id="editIntervalKey">
-          
+
           <div class="form-group">
             <label class="form-label" for="editIntervalKm">Interval Jarak (KM)</label>
-            <input type="number" id="editIntervalKm" class="form-input" required min="500" step="500" placeholder="Contoh: 10000">
-            
+            <input type="number" id="editIntervalKm" class="form-input" required min="500" step="500"
+              placeholder="Contoh: 10000">
+
             <div class="preset-row" style="justify-content: flex-start; margin-top: 0.4rem; gap: 0.4rem;">
               <button type="button" class="btn-pre btn-preset-km" data-val="5000">5.000 KM</button>
               <button type="button" class="btn-pre btn-preset-km" data-val="7500">7.500 KM</button>
@@ -774,8 +823,9 @@
 
           <div class="form-group">
             <label class="form-label" for="editIntervalMonths">Interval Waktu (Bulan)</label>
-            <input type="number" id="editIntervalMonths" class="form-input" required min="1" max="60" placeholder="Contoh: 6">
-            
+            <input type="number" id="editIntervalMonths" class="form-input" required min="1" max="60"
+              placeholder="Contoh: 6">
+
             <div class="preset-row" style="justify-content: flex-start; margin-top: 0.4rem; gap: 0.4rem;">
               <button type="button" class="btn-pre btn-preset-mo" data-val="3">3 Bulan</button>
               <button type="button" class="btn-pre btn-preset-mo" data-val="6">6 Bulan</button>
@@ -787,7 +837,8 @@
 
         <div class="modal-footer">
           <button type="button" class="btn-sec modal-close-trigger" onclick="closeAllModals()">Batal</button>
-          <button type="submit" class="btn-pri" style="padding: 0.65rem 1.4rem; font-weight: 800;">💾 Simpan Perubahan</button>
+          <button type="submit" class="btn-pri" style="padding: 0.65rem 1.4rem; font-weight: 800;">💾 Simpan
+            Perubahan</button>
         </div>
       </form>
     </div>
@@ -801,8 +852,8 @@
       <div class="modal-header">
         <h3 style="color: #ef4444; display: flex; align-items: center; gap: 0.4rem;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <polyline points="3 6 5 6 21 6"/>
-            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
           </svg>
           Hapus Komponen?
         </h3>
@@ -811,7 +862,8 @@
 
       <div class="modal-body">
         <p style="font-size: 0.9rem; color: #cbd5e1; line-height: 1.5;">
-          Apakah Anda yakin ingin menghapus komponen <strong id="deleteTargetName" style="color: #ffffff;"></strong> dari daftar pemantauan?
+          Apakah Anda yakin ingin menghapus komponen <strong id="deleteTargetName" style="color: #ffffff;"></strong>
+          dari daftar pemantauan?
         </p>
         <p style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.2rem;">
           Data interval dan kalkulasi jadwal servis untuk komponen ini akan dihapus dari sistem.
@@ -821,7 +873,8 @@
 
       <div class="modal-footer">
         <button type="button" class="btn-sec modal-close-trigger" onclick="closeAllModals()">Batal</button>
-        <button type="button" class="btn-pri" id="btnConfirmDeleteAction" style="background: linear-gradient(135deg, #ef4444, #dc2626);">Ya, Hapus</button>
+        <button type="button" class="btn-pri" id="btnConfirmDeleteAction"
+          style="background: linear-gradient(135deg, #ef4444, #dc2626);">Ya, Hapus</button>
       </div>
     </div>
   </div>
@@ -841,4 +894,5 @@
     }
   </script>
 </body>
+
 </html>

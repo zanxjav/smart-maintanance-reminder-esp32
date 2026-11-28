@@ -143,10 +143,12 @@ unsigned long dotTimer  = 0;
 void telemetryTask(void *pvParameters);
 
 // ============================================================
-// HELPER: LED Hijau ON/OFF via PWM (redup, anti-silau)
+// HELPER: LED Hijau & Oren via PWM (redup, anti-silau)
 // ============================================================
-inline void greenLedOn()  { ledcWrite(GREEN_LED_PIN, GREEN_LED_BRIGHTNESS); }
-inline void greenLedOff() { ledcWrite(GREEN_LED_PIN, 0); }
+inline void greenLedOn()   { ledcWrite(GREEN_LED_PIN, GREEN_LED_BRIGHTNESS); }
+inline void greenLedOff()  { ledcWrite(GREEN_LED_PIN, 0); }
+inline void orangeLedOn()  { ledcWrite(ORANGE_LED_PIN, 255); }
+inline void orangeLedOff() { ledcWrite(ORANGE_LED_PIN, 0); }
 
 // ============================================================
 // NTP TIME SYNC (WIB GMT+7)
@@ -418,58 +420,60 @@ void updateLED() {
             if (millis() - hourlyChimeMs >= 200) {
                 hourlyChimeMs = millis();
                 bool ledOn = (hourlyChimeBlinks % 2 == 0);
-                digitalWrite(ORANGE_LED_PIN, ledOn ? HIGH : LOW);
-                if (ledOn) { greenLedOff(); } else { greenLedOn(); }
+                if (ledOn) { orangeLedOn(); greenLedOff(); }
+                else { orangeLedOff(); greenLedOn(); }
                 hourlyChimeBlinks++;
             }
         } else {
             hourlyChimeActive = false;
             hourlyChimeBlinks = 0;
-            digitalWrite(ORANGE_LED_PIN, LOW);
+            orangeLedOff();
             greenLedOn();
         }
         return;
     }
 
-    // PRIORITAS 2: TES LAMPU (Kedua lampu hidup terang 3 detik + kedip detak jantung 5 kali)
+    // PRIORITAS 2: TES LAMPU (Kedua lampu hidup terang 3 detik + kedip fade santai detak jantung 5 kali)
     if (flashTestActive) {
         unsigned long now = millis();
         if (now < flashTestEndMs) {
             unsigned long elapsed = now - flashTestStartMs;
             if (elapsed < 3000) {
-                // FASE 1: Kedua lampu HIDUP TERANG PENUH (3 detik)
-                ledcWrite(GREEN_LED_PIN, 255);       // LED Hijau 100% Bright
-                digitalWrite(ORANGE_LED_PIN, HIGH);  // LED Oren ON
+                // FASE 1: Kedua lampu HIDUP TERANG PENUH (3 detik solid)
+                ledcWrite(GREEN_LED_PIN, 255);
+                ledcWrite(ORANGE_LED_PIN, 255);
             } else {
-                // FASE 2: Kedip seperti detak jantung (heartbeat) 5 kali
-                // 5 siklus x 700ms = 3500ms
+                // FASE 2: Kedip seperti detak jantung lambat & fade santai (5 siklus x 1200ms = 6000ms)
                 unsigned long hbElapsed = elapsed - 3000;
-                unsigned long cycleMs   = hbElapsed % 700;
+                unsigned long cycleMs   = hbElapsed % 1200;
+                int b = 0;
 
-                // Ritme Detak Jantung (Lub-Dub):
-                // 0..80ms   : Lub (Pulse 1 naik terang)
-                // 80..150ms : Dip redup sejenak
-                // 150..280ms: Dub (Pulse 2 naik terang)
-                // 280..700ms: Diastole (Mati / jeda istirahat)
-                if (cycleMs < 80) {
-                    ledcWrite(GREEN_LED_PIN, 255);
-                    digitalWrite(ORANGE_LED_PIN, HIGH);
-                } else if (cycleMs < 150) {
-                    ledcWrite(GREEN_LED_PIN, 40);
-                    digitalWrite(ORANGE_LED_PIN, LOW);
-                } else if (cycleMs < 280) {
-                    ledcWrite(GREEN_LED_PIN, 255);
-                    digitalWrite(ORANGE_LED_PIN, HIGH);
+                // Ritme Detak Jantung Smooth Fade (Lub-Dub Santai):
+                // 0..220ms   : Lub - Fade in lembut naik (0 -> 255)
+                // 220..380ms : Dip - Fade out lembut turun sejenak (255 -> 40)
+                // 380..560ms : Dub - Fade in lembut naik kedua (40 -> 210)
+                // 560..800ms : Diastole - Fade out lembut turun (210 -> 0)
+                // 800..1200ms: Jeda relaksasi tenang (mati sejenak sebelum detak berikutnya)
+                if (cycleMs < 220) {
+                    b = (int)((cycleMs * 255UL) / 220);
+                } else if (cycleMs < 380) {
+                    b = 255 - (int)(((cycleMs - 220) * (255 - 40UL)) / 160);
+                } else if (cycleMs < 560) {
+                    b = 40 + (int)(((cycleMs - 380) * (210 - 40UL)) / 180);
+                } else if (cycleMs < 800) {
+                    b = 210 - (int)(((cycleMs - 560) * 210UL) / 240);
                 } else {
-                    ledcWrite(GREEN_LED_PIN, 0);
-                    digitalWrite(ORANGE_LED_PIN, LOW);
+                    b = 0;
                 }
+
+                ledcWrite(GREEN_LED_PIN, b);
+                ledcWrite(ORANGE_LED_PIN, b);
             }
             return;
         } else {
             flashTestActive = false;
             greenLedOn();
-            digitalWrite(ORANGE_LED_PIN, LOW);
+            orangeLedOff();
             Serial.println(F("[LAMP TEST] Selesai! Kembali ke status normal."));
         }
     }
@@ -480,14 +484,14 @@ void updateLED() {
         if (millis() - lastBlinkMs >= LED_BLINK_INTERVAL_MS) {
             lastBlinkMs = millis();
             blinkState = !blinkState;
-            digitalWrite(ORANGE_LED_PIN, blinkState ? HIGH : LOW);
+            if (blinkState) orangeLedOn(); else orangeLedOff();
         }
         return;
     }
 
     // STATUS NORMAL: LED Hijau Menyala Redup (Anti-Silau), LED Oren Mati
     greenLedOn();
-    digitalWrite(ORANGE_LED_PIN, LOW);
+    orangeLedOff();
 }
 
 // ============================================================
@@ -1305,139 +1309,134 @@ void syncCommandsFromWeb() {
     char urlBuf[128];
     int httpCode;
 
-    // 1. Speed Limit
-    snprintf(urlBuf, sizeof(urlBuf), "%s/settings/speedLimit.json", FIREBASE_HOST);
+    // 1. SYNC SETTINGS (displayMode, randomSubMode, speedLimit) dalam 1 KALI REQUEST
+    snprintf(urlBuf, sizeof(urlBuf), "%s/settings.json", FIREBASE_HOST);
     http.begin(firebaseClient, urlBuf);
     http.setReuse(true);
-    http.setTimeout(800);
-    httpCode = http.GET();
-    if (httpCode == 200) {
-        int newLimit = http.getString().toInt();
-        if (newLimit >= 20 && newLimit <= 180 && newLimit != (int)speedLimit) {
-            portENTER_CRITICAL(&dataMux);
-            speedLimit = (double)newLimit;
-            portEXIT_CRITICAL(&dataMux);
-            preferences.putDouble("spdLimit", speedLimit);
-            Serial.printf("[SETTINGS] Speed Limit updated: %.0f KM/H\n", speedLimit);
-        }
-    }
-    http.end();
-
-    // 2. Flash Test (Kedua lampu terang 3 detik + kedip detak jantung 5 kali)
-    snprintf(urlBuf, sizeof(urlBuf), "%s/commands/flashTest.json", FIREBASE_HOST);
-    http.begin(firebaseClient, urlBuf);
-    http.setReuse(true);
-    http.setTimeout(1200);
+    http.setTimeout(1000);
     httpCode = http.GET();
     if (httpCode == 200) {
         String payload = http.getString();
-        payload.trim();
-        bool activeValue = false;
-        bool parsed = parseActiveField(payload, activeValue);
-        uint64_t ts = parseTimestamp(payload);
 
-        if (parsed && activeValue && ts > 0 && ts != lastFlashTimestamp) {
-            lastFlashTimestamp = ts;
-            portENTER_CRITICAL(&dataMux);
-            flashTestActive  = true;
-            flashTestStartMs = millis();
-            flashTestEndMs   = millis() + 6500; // 3000ms Terang Solid + 3500ms Detak Jantung 5x
-            portEXIT_CRITICAL(&dataMux);
-            Serial.printf("[LAMP TEST] Triggered from Web! ts=%llu (3s Solid + 5x Heartbeat)\n", ts);
+        // A. Display Mode (0: Speedo HUD, 1: Jam Digital Full, 2: Mode Random)
+        int dmIdx = payload.indexOf("\"displayMode\":");
+        if (dmIdx >= 0) {
+            int modeVal = payload.substring(dmIdx + 14).toInt();
+            if ((modeVal >= 0 && modeVal <= 2) && modeVal != oledDisplayMode) {
+                portENTER_CRITICAL(&dataMux);
+                oledDisplayMode = modeVal;
+                screenPhase = (modeVal == 2 && randomSubMode != 0) ? randomSubMode : 0;
+                screenPhaseStartMs = millis();
+                portEXIT_CRITICAL(&dataMux);
+                preferences.putInt("dispMode", modeVal);
+                Serial.printf("[DISPLAY] Mode changed to: %d\n", modeVal);
+            }
         }
-    }
-    http.end();
 
-    // 3. Reset Trip
-    snprintf(urlBuf, sizeof(urlBuf), "%s/commands/resetTrip.json", FIREBASE_HOST);
-    http.begin(firebaseClient, urlBuf);
-    http.setReuse(true);
-    http.setTimeout(800);
-    httpCode = http.GET();
-    if (httpCode == 200) {
-        String payload = http.getString();
-        bool activeValue = false;
-        if (parseActiveField(payload, activeValue) && activeValue) {
-            portENTER_CRITICAL(&dataMux);
-            tripKm = 0.0;
-            portEXIT_CRITICAL(&dataMux);
-            HTTPClient clr;
-            clr.begin(firebaseClient, urlBuf);
-            clr.addHeader("Content-Type", "application/json");
-            clr.PUT("{\"active\":false,\"timestamp\":0}");
-            clr.end();
-            Serial.println(F("[TRIP] Reset to 0.0 KM"));
-        }
-    }
-    http.end();
-
-    // 4. Set/Calibrate ODO Mobil (Sesuai KM Mobil Asli)
-    snprintf(urlBuf, sizeof(urlBuf), "%s/commands/setOdo.json", FIREBASE_HOST);
-    http.begin(firebaseClient, urlBuf);
-    http.setReuse(true);
-    http.setTimeout(800);
-    httpCode = http.GET();
-    if (httpCode == 200) {
-        String payload = http.getString();
-        bool activeValue = false;
-        if (parseActiveField(payload, activeValue) && activeValue) {
-            int odoIdx = payload.indexOf("\"odo\":");
-            if (odoIdx >= 0) {
-                double newOdo = payload.substring(odoIdx + 6).toDouble();
-                if (newOdo >= 0.0 && newOdo <= 10000000.0) {
-                    portENTER_CRITICAL(&dataMux);
-                    odoKm = newOdo;
-                    portEXIT_CRITICAL(&dataMux);
-                    saveOdo();
-                    Serial.printf("[ODO] Successfully calibrated to: %.1f KM\n", newOdo);
+        // B. Random Sub-Mode Animasi (0: Loop Semua, 1: Slide 1, 2: Slide 2, 3: Slide 3)
+        int rsmIdx = payload.indexOf("\"randomSubMode\":");
+        if (rsmIdx >= 0) {
+            int subVal = payload.substring(rsmIdx + 16).toInt();
+            if ((subVal >= 0 && subVal <= 3) && subVal != randomSubMode) {
+                portENTER_CRITICAL(&dataMux);
+                randomSubMode = subVal;
+                if (randomSubMode != 0) {
+                    screenPhase = randomSubMode;
                 }
+                portEXIT_CRITICAL(&dataMux);
+                preferences.putInt("rndSub", subVal);
+                Serial.printf("[ANIM] Random SubMode changed to: %d (Slide %d)\n", subVal, subVal);
             }
-            HTTPClient clr;
-            clr.begin(firebaseClient, urlBuf);
-            clr.addHeader("Content-Type", "application/json");
-            clr.PUT("{\"active\":false,\"timestamp\":0}");
-            clr.end();
+        }
+
+        // C. Speed Limit
+        int spdIdx = payload.indexOf("\"speedLimit\":");
+        if (spdIdx >= 0) {
+            int newLimit = payload.substring(spdIdx + 13).toInt();
+            if (newLimit >= 20 && newLimit <= 180 && newLimit != (int)speedLimit) {
+                portENTER_CRITICAL(&dataMux);
+                speedLimit = (double)newLimit;
+                portEXIT_CRITICAL(&dataMux);
+                preferences.putDouble("spdLimit", speedLimit);
+                Serial.printf("[SETTINGS] Speed Limit updated: %.0f KM/H\n", speedLimit);
+            }
         }
     }
     http.end();
 
-    // 5. Display Mode (0: Speedo HUD, 1: Jam Digital Full, 2: Mode Random)
-    snprintf(urlBuf, sizeof(urlBuf), "%s/settings/displayMode.json", FIREBASE_HOST);
+    // 2. SYNC COMMANDS (flashTest, resetTrip, setOdo) dalam 1 KALI REQUEST
+    snprintf(urlBuf, sizeof(urlBuf), "%s/commands.json", FIREBASE_HOST);
     http.begin(firebaseClient, urlBuf);
     http.setReuse(true);
-    http.setTimeout(800);
+    http.setTimeout(1000);
     httpCode = http.GET();
     if (httpCode == 200) {
-        int modeVal = http.getString().toInt();
-        if ((modeVal >= 0 && modeVal <= 2) && modeVal != oledDisplayMode) {
-            portENTER_CRITICAL(&dataMux);
-            oledDisplayMode = modeVal;
-            screenPhase = 0;
-            screenPhaseStartMs = millis();
-            portEXIT_CRITICAL(&dataMux);
-            preferences.putInt("dispMode", modeVal);
-            Serial.printf("[DISPLAY] Mode changed to: %d\n", modeVal);
-        }
-    }
-    http.end();
+        String payload = http.getString();
 
-    // 6. Sub-Mode Animasi untuk Mode Random (0: Loop Semua, 1: Slide 1, 2: Slide 2, 3: Slide 3)
-    snprintf(urlBuf, sizeof(urlBuf), "%s/settings/randomSubMode.json", FIREBASE_HOST);
-    http.begin(firebaseClient, urlBuf);
-    http.setReuse(true);
-    http.setTimeout(800);
-    httpCode = http.GET();
-    if (httpCode == 200) {
-        int subVal = http.getString().toInt();
-        if ((subVal >= 0 && subVal <= 3) && subVal != randomSubMode) {
-            portENTER_CRITICAL(&dataMux);
-            randomSubMode = subVal;
-            if (randomSubMode != 0) {
-                screenPhase = randomSubMode;
+        // A. Flash Test (Kedua lampu terang 3 detik + kedip fade santai detak jantung 5 kali)
+        int ftIdx = payload.indexOf("\"flashTest\"");
+        if (ftIdx >= 0) {
+            String ftPart = payload.substring(ftIdx);
+            bool activeValue = false;
+            bool parsed = parseActiveField(ftPart, activeValue);
+            uint64_t ts = parseTimestamp(ftPart);
+
+            if (parsed && activeValue && ts > 0 && ts != lastFlashTimestamp) {
+                lastFlashTimestamp = ts;
+                portENTER_CRITICAL(&dataMux);
+                flashTestActive  = true;
+                flashTestStartMs = millis();
+                flashTestEndMs   = millis() + 9000; // 3000ms Terang Solid + 6000ms 5x Detak Jantung Fade Lembut
+                portEXIT_CRITICAL(&dataMux);
+                Serial.printf("[LAMP TEST] Triggered from Web! ts=%llu (3s Solid + 5x Soft Heartbeat Fade)\n", ts);
             }
-            portEXIT_CRITICAL(&dataMux);
-            preferences.putInt("rndSub", subVal);
-            Serial.printf("[ANIM] Random SubMode changed to: %d\n", subVal);
+        }
+
+        // B. Reset Trip
+        int rtIdx = payload.indexOf("\"resetTrip\"");
+        if (rtIdx >= 0) {
+            String rtPart = payload.substring(rtIdx);
+            bool activeValue = false;
+            if (parseActiveField(rtPart, activeValue) && activeValue) {
+                portENTER_CRITICAL(&dataMux);
+                tripKm = 0.0;
+                portEXIT_CRITICAL(&dataMux);
+                char clrUrl[128];
+                snprintf(clrUrl, sizeof(clrUrl), "%s/commands/resetTrip.json", FIREBASE_HOST);
+                HTTPClient clr;
+                clr.begin(firebaseClient, clrUrl);
+                clr.addHeader("Content-Type", "application/json");
+                clr.PUT("{\"active\":false,\"timestamp\":0}");
+                clr.end();
+                Serial.println(F("[TRIP] Reset to 0.0 KM"));
+            }
+        }
+
+        // C. Set/Calibrate ODO Mobil (Sesuai KM Mobil Asli)
+        int soIdx = payload.indexOf("\"setOdo\"");
+        if (soIdx >= 0) {
+            String soPart = payload.substring(soIdx);
+            bool activeValue = false;
+            if (parseActiveField(soPart, activeValue) && activeValue) {
+                int odoIdx = soPart.indexOf("\"odo\":");
+                if (odoIdx >= 0) {
+                    double newOdo = soPart.substring(odoIdx + 6).toDouble();
+                    if (newOdo >= 0.0 && newOdo <= 10000000.0) {
+                        portENTER_CRITICAL(&dataMux);
+                        odoKm = newOdo;
+                        portEXIT_CRITICAL(&dataMux);
+                        saveOdo();
+                        Serial.printf("[ODO] Successfully calibrated to: %.1f KM\n", newOdo);
+                    }
+                }
+                char clrUrl[128];
+                snprintf(clrUrl, sizeof(clrUrl), "%s/commands/setOdo.json", FIREBASE_HOST);
+                HTTPClient clr;
+                clr.begin(firebaseClient, clrUrl);
+                clr.addHeader("Content-Type", "application/json");
+                clr.PUT("{\"active\":false,\"timestamp\":0}");
+                clr.end();
+            }
         }
     }
     http.end();
@@ -1518,7 +1517,7 @@ void playWelcomeLight() {
     Serial.println(F("[LED] Welcome Light Animation (5 detik)..."));
 
     greenLedOff();
-    digitalWrite(ORANGE_LED_PIN, LOW);
+    orangeLedOff();
     delay(200);
 
     unsigned long startMs = millis();
@@ -1559,16 +1558,16 @@ void playWelcomeLight() {
         ledcWrite(GREEN_LED_PIN, brightness);
 
         if (brightness > (GREEN_LED_BRIGHTNESS / 4)) {
-            digitalWrite(ORANGE_LED_PIN, HIGH);
+            orangeLedOn();
         } else {
-            digitalWrite(ORANGE_LED_PIN, LOW);
+            orangeLedOff();
         }
 
         delay(1);
     }
 
     greenLedOff();
-    digitalWrite(ORANGE_LED_PIN, LOW);
+    orangeLedOff();
     delay(200);
 
     greenLedOn();
@@ -1581,12 +1580,11 @@ void playWelcomeLight() {
 void setup() {
     Serial.begin(115200);
 
-    // LED Hijau: PWM dimmed (anti-silau)
-    ledcAttach(GREEN_LED_PIN, GREEN_LED_FREQ, 8); // 8-bit resolution (0-255)
-
-    // LED Oren: Digital biasa
-    pinMode(ORANGE_LED_PIN, OUTPUT);
-    digitalWrite(ORANGE_LED_PIN, LOW);
+    // LED Hijau & LED Oren: PWM dimmed anti-silau (8-bit resolution 0-255)
+    ledcAttach(GREEN_LED_PIN, GREEN_LED_FREQ, 8);
+    ledcAttach(ORANGE_LED_PIN, GREEN_LED_FREQ, 8);
+    greenLedOff();
+    orangeLedOff();
 
     playWelcomeLight();
 
