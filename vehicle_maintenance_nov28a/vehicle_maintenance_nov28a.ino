@@ -38,10 +38,14 @@ const char* FIREBASE_HOST = "https://vehicle-monitor-esp32-default-rtdb.asia-sou
 #define GREEN_LED_PIN  3    // LED Hijau (Normal Status) - PWM Dimmed
 #define ORANGE_LED_PIN 4    // LED Oren (Warning / Flash Test)
 
-// PWM Brightness LED Hijau (0-255, makin kecil makin redup)
-#define GREEN_LED_BRIGHTNESS  90   // ~35% duty cycle (redup, anti-silau)
-#define GREEN_LED_FREQ        5000 // PWM frequency 5kHz (tidak flicker)
-#define GREEN_LED_CHANNEL     0    // LEDC channel 0
+// PWM & Kecerahan LED Hijau (Fleksibel 0% - 100%, Default 35% ~90 PWM)
+#define DEFAULT_LED_BRIGHTNESS_PERCENT 35
+#define DEFAULT_LED_BRIGHTNESS_PWM     90
+#define GREEN_LED_FREQ                 5000 // PWM frequency 5kHz (tidak flicker)
+#define GREEN_LED_CHANNEL              0    // LEDC channel 0
+
+volatile int ledBrightnessPercent = DEFAULT_LED_BRIGHTNESS_PERCENT;
+volatile int ledBrightnessPwm     = DEFAULT_LED_BRIGHTNESS_PWM;
 
 // ============================================================
 // PARAMETER & KALIBRASI
@@ -151,10 +155,40 @@ void telemetryTask(void *pvParameters);
 // ============================================================
 // HELPER: LED Hijau & Oren via PWM (redup, anti-silau)
 // ============================================================
-inline void greenLedOn()   { ledcWrite(GREEN_LED_PIN, GREEN_LED_BRIGHTNESS); }
+inline void greenLedOn()   { ledcWrite(GREEN_LED_PIN, ledBrightnessPwm); }
 inline void greenLedOff()  { ledcWrite(GREEN_LED_PIN, 0); }
 inline void orangeLedOn()  { ledcWrite(ORANGE_LED_PIN, 255); }
 inline void orangeLedOff() { ledcWrite(ORANGE_LED_PIN, 0); }
+
+// ============================================================
+// KONTROL KECERAHAN LAMPU (SUPER FLEKSIBEL: 0% - 100% / MIN - MAKS)
+// ============================================================
+void setLedBrightness(int percent, bool saveToNvs = false) {
+    if (percent < 0) percent = 0;
+    if (percent > 100) percent = 100;
+
+    portENTER_CRITICAL(&dataMux);
+    ledBrightnessPercent = percent;
+    if (percent == 0) {
+        ledBrightnessPwm = 0;
+    } else if (percent == 100) {
+        ledBrightnessPwm = 255;
+    } else {
+        // Pemetaan linear presisi untuk PWM 8-bit (0-255)
+        ledBrightnessPwm = (int)((percent * 255UL) / 100);
+    }
+    portEXIT_CRITICAL(&dataMux);
+
+    // Langsung terapkan perubahan ke LED fisik jika kondisi sedang normal
+    if (!flashTestActive && !overSpeedActive && !hourlyChimeActive) {
+        ledcWrite(GREEN_LED_PIN, ledBrightnessPwm);
+    }
+
+    if (saveToNvs) {
+        preferences.putInt("ledBright", ledBrightnessPercent);
+        Serial.printf("[LED] Brightness set: %d%% (PWM: %d)\n", ledBrightnessPercent, ledBrightnessPwm);
+    }
+}
 
 // ============================================================
 // NTP TIME SYNC (WIB GMT+7)
@@ -298,6 +332,13 @@ void loadOdo() {
     if (savedLimit >= 20.0 && savedLimit <= 180.0) {
         speedLimit = savedLimit;
         Serial.printf("[SPEED] Restored Speed Limit: %.0f KM/H\n", speedLimit);
+    }
+
+    // Muat kecerahan lampu LED tersimpan (0 - 100%)
+    int savedBright = preferences.getInt("ledBright", DEFAULT_LED_BRIGHTNESS_PERCENT);
+    if (savedBright >= 0 && savedBright <= 100) {
+        setLedBrightness(savedBright, false);
+        Serial.printf("[LED] Restored Brightness: %d%% (PWM: %d)\n", ledBrightnessPercent, ledBrightnessPwm);
     }
 }
 
@@ -1260,14 +1301,14 @@ void sendTelemetryToWeb() {
     int sendSpeed = (curSpd >= 2.0) ? (int)(curSpd + 0.5) : 0;
     double sendRawSpeed = (curSpd >= 2.0) ? curSpd : 0.0;
 
-    char json[450];
+    char json[500];
     snprintf(json, sizeof(json),
         "{\"speed\":%d,\"rawSpeed\":%.1f,\"odo\":%ld,\"trip\":%.2f,"
-        "\"speedLimit\":%d,\"displayMode\":%d,\"randomSubMode\":%d,\"gps\":\"%s\",\"esp32\":\"Online\","
+        "\"speedLimit\":%d,\"displayMode\":%d,\"randomSubMode\":%d,\"ledBrightness\":%d,\"gps\":\"%s\",\"esp32\":\"Online\","
         "\"status\":\"%s\",\"date\":\"%s\",\"time\":\"%s\","
         "\"lastUpdate\":\"%s\",\"lat\":%.6f,\"lng\":%.6f,\"satellites\":%d}",
         sendSpeed, sendRawSpeed, (long)(curOdo + 0.5), curTrip,
-        (int)curLimit, curDispMode, curRndSub, isFix ? "Connected" : "No Signal",
+        (int)curLimit, curDispMode, curRndSub, ledBrightnessPercent, isFix ? "Connected" : "No Signal",
         (isOverSpeed || isFlash) ? "Warning" : "Normal",
         dateBuf, timeBuf, timeBuf,
         gps.location.lat(), gps.location.lng(), gps.satellites.value()
@@ -1361,6 +1402,15 @@ void syncCommandsFromWeb() {
                 portEXIT_CRITICAL(&dataMux);
                 preferences.putDouble("spdLimit", speedLimit);
                 Serial.printf("[SETTINGS] Speed Limit updated: %.0f KM/H\n", speedLimit);
+            }
+        }
+
+        // D. Kecerahan Lampu LED (0 - 100% dari Slider Web)
+        int lbIdx = payload.indexOf("\"ledBrightness\":");
+        if (lbIdx >= 0) {
+            int newBright = payload.substring(lbIdx + 16).toInt();
+            if (newBright >= 0 && newBright <= 100 && newBright != ledBrightnessPercent) {
+                setLedBrightness(newBright, true);
             }
         }
     }
@@ -1526,40 +1576,42 @@ void playWelcomeLight() {
     const unsigned long DURATION_MS = 5000;
     const unsigned long HEARTBEAT_CYCLE = 850;
 
+    int maxB = max(40, (int)ledBrightnessPwm);
+
     while (millis() - startMs < DURATION_MS) {
         unsigned long elapsed = millis() - startMs;
         unsigned long phase = elapsed % HEARTBEAT_CYCLE;
         int brightness = 0;
 
         if (phase < 100) {
-            int lubPeak = (GREEN_LED_BRIGHTNESS * 60) / 100;
+            int lubPeak = (maxB * 60) / 100;
             brightness = (int)((long)lubPeak * phase / 100);
         } else if (phase < 150) {
-            brightness = (GREEN_LED_BRIGHTNESS * 60) / 100;
+            brightness = (maxB * 60) / 100;
         } else if (phase < 230) {
-            int lubPeak = (GREEN_LED_BRIGHTNESS * 60) / 100;
+            int lubPeak = (maxB * 60) / 100;
             unsigned long downPhase = phase - 150;
             brightness = lubPeak - (int)((long)lubPeak * downPhase / 80);
         } else if (phase < 300) {
             brightness = 0;
         } else if (phase < 420) {
             unsigned long upPhase = phase - 300;
-            brightness = (int)((long)GREEN_LED_BRIGHTNESS * upPhase / 120);
+            brightness = (int)((long)maxB * upPhase / 120);
         } else if (phase < 500) {
-            brightness = GREEN_LED_BRIGHTNESS;
+            brightness = maxB;
         } else if (phase < 620) {
             unsigned long downPhase = phase - 500;
-            brightness = GREEN_LED_BRIGHTNESS - (int)((long)GREEN_LED_BRIGHTNESS * downPhase / 120);
+            brightness = maxB - (int)((long)maxB * downPhase / 120);
         } else {
             brightness = 0;
         }
 
         if (brightness < 0) brightness = 0;
-        if (brightness > GREEN_LED_BRIGHTNESS) brightness = GREEN_LED_BRIGHTNESS;
+        if (brightness > maxB) brightness = maxB;
 
         ledcWrite(GREEN_LED_PIN, brightness);
 
-        if (brightness > (GREEN_LED_BRIGHTNESS / 4)) {
+        if (brightness > (maxB / 4)) {
             orangeLedOn();
         } else {
             orangeLedOff();
