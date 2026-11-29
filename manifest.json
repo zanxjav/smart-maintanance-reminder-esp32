@@ -1,8 +1,9 @@
 {
+  "id": "/smart-maintenance-reminder-pwa",
   "name": "Smart Maintenance Reminder",
-  "short_name": "Smart Maintenance Reminder",
+  "short_name": "Smart Maint",
   "description": "Smart Maintenance Reminder - Pantau KM Odometer Mobil, Kontrol Layar OLED, Slider Kecerahan Lampu, Tes Lampu Dual LED, dan Pengingat Servis Berkala.",
-  "start_url": "./index.html",
+  "start_url": "./index.html?v=smart",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
