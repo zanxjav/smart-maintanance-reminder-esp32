@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Maintenance Reminder — 45s Flagship Product Commercial</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #03050a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: #f8fafc;
+    }
+    #stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #03050a;
+    }
+    canvas#webgl {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Cinematic 2.39:1 Letterbox subtle bars for Samsung ad feel */
+    .cinema-bar {
+      position: absolute;
+      left: 0; right: 0;
+      height: 54px;
+      background: linear-gradient(to bottom, rgba(2,4,9,0.94), rgba(2,4,9,0.72));
+      z-index: 20;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    .cinema-bar.top { top: 0; }
+    .cinema-bar.bottom {
+      bottom: 0;
+      background: linear-gradient(to top, rgba(2,4,9,0.94), rgba(2,4,9,0.72));
+    }
+
+    /* Editorial Typography Layer */
+    #hudOverlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .brand-tag {
+      position: absolute;
+      top: 76px;
+      left: 72px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 18px #38bdf8;
+    }
+    .brand-text {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(226, 232, 240, 0.88);
+    }
+
+    .scene-caption {
+      position: absolute;
+      left: 72px;
+      bottom: 84px;
+      max-width: 680px;
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    .scene-kicker {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      margin-bottom: 10px;
+    }
+    .scene-title {
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      text-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+    }
+    .scene-desc {
+      margin-top: 12px;
+      font-size: 19px;
+      font-weight: 400;
+      line-height: 1.45;
+      color: rgba(226, 232, 240, 0.84);
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Callout Pill (Top-Right or floating context badge) */
+    .context-pill {
+      position: absolute;
+      top: 74px;
+      right: 72px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      border-radius: 999px;
+      background: rgba(10, 15, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px);
+      font-size: 15px;
+      font-weight: 600;
+      color: #e2e8f0;
+      opacity: 0;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+    .pill-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 12px #10b981;
+    }
+
+    /* Speed / Alert Illustration HUD */
+    .speed-radar-hud {
+      position: absolute;
+      left: 72px;
+      top: 138px;
+      padding: 18px 24px;
+      border-radius: 20px;
+      background: rgba(9, 13, 24, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      opacity: 0;
+    }
+    .radar-speed-num {
+      font-size: 52px;
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+    .radar-unit {
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .radar-badge {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* Hero Outro Center Lockup */
+    .outro-lockup {
+      position: absolute;
+      left: 50%;
+      top: 9.5%;
+      transform: translateX(-50%);
+      text-align: center;
+      opacity: 0;
+      width: 90%;
+    }
+    .outro-title {
+      font-size: 56px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 0%, #bae6fd 55%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .outro-sub {
+      margin-top: 10px;
+      font-size: 20px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+    .outro-url {
+      display: inline-block;
+      margin-top: 16px;
+      padding: 9px 22px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #7dd3fc;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    /* Red/Amber Caution Screen Vignette */
+    #ambientWash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(239, 68, 68, 0.42) 100%);
+    }
+
+    /* Fade to black curtain */
+    #blackCurtain {
+      position: absolute;
+      inset: 0;
+      background: #020307;
+      z-index: 30;
+      pointer-events: none;
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="webgl"></canvas>
+    <div id="ambientWash"></div>
+    <div class="cinema-bar top"></div>
+    <div class="cinema-bar bottom"></div>
+
+    <div id="hudOverlay">
+      <div class="brand-tag" id="brandTag">
+        <span class="brand-dot" id="brandDot"></span>
+        <span class="brand-text">SMART MAINTENANCE REMINDER • ESP32-C3</span>
+      </div>
+
+      <div class="context-pill" id="contextPill">
+        <span class="pill-dot" id="pillDot"></span>
+        <span id="pillText">Live Telemetry Connected</span>
+      </div>
+
+      <div class="speed-radar-hud" id="speedRadarHud">
+        <div>
+          <div class="radar-speed-num" id="radarSpeedNum">64</div>
+          <div class="radar-unit">KM / H • GPS LIVE</div>
+        </div>
+        <div style="border-left: 1px solid rgba(255,255,255,0.14); padding-left: 18px;">
+          <div style="font-size: 13px; color: #94a3b8; margin-bottom: 6px;">SPEED LIMIT: <strong style="color:#fff;" id="radarLimitNum">60 KM/H</strong></div>
+          <div class="radar-badge" id="radarBadge" style="background: rgba(16,185,129,0.2); color: #34d399;">SAFE CRUISING</div>
+        </div>
+      </div>
+
+      <div class="scene-caption" id="sceneCaption">
+        <div class="scene-kicker" id="capKicker">ENGINEERED TO PERFECTION</div>
+        <div class="scene-title" id="capTitle">Compact Power.<br>10 × 3 × 3 cm Precision.</div>
+        <div class="scene-desc" id="capDesc">Desain unibody ringkas dengan modul GPS terintegrasi, dual LED PWM, dan layar OLED 60fps.</div>
+      </div>
+
+      <div class="outro-lockup" id="outroLockup">
+        <div class="outro-title">Smart Maintenance Reminder</div>
+        <div class="outro-sub">Real-Time Cockpit Guard &amp; Predictive Service</div>
+        <div class="outro-url">vehicle-monitor-esp32.web.app</div>
+      </div>
+    </div>
+
+    <div id="blackCurtain"></div>
+  </div>
+
+  <script src="./three.min.js"></script>
+  <script>
+  (() => {
+    const TOTAL_DURATION = 45.0;
+    const W = window.innerWidth || 1920;
+    const H = window.innerHeight || 1080;
+
+    // ---------------------------------------------------------
+    // MATH & EASING HELPERS
+    // ---------------------------------------------------------
+    const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (e0, e1, x) => {
+      const t = clamp((x - e0) / (e1 - e0));
+      return t * t * (3 - 2 * t);
+    };
+    const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
+    const easeInOutCubic = t => {
+      t = clamp(t);
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    };
+
+    // ---------------------------------------------------------
+    // PROCEDURAL STUDIO HDR ENVIRONMENT & LEATHER TEXTURES
+    // ---------------------------------------------------------
+    function createStudioEnvTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 512;
+      const g = c.getContext('2d');
+      const bg = g.createLinearGradient(0, 0, 0, 512);
+      bg.addColorStop(0, '#101828');
+      bg.addColorStop(0.45, '#070b14');
+      bg.addColorStop(1, '#020408');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 1024, 512);
+
+      // Overhead crisp softbox strips (classic Samsung metallic reflection lines)
+      g.fillStyle = 'rgba(255,255,255,0.92)';
+      g.fillRect(180, 42, 660, 26);
+      g.fillStyle = 'rgba(125,211,252,0.55)';
+      g.fillRect(90, 120, 320, 16);
+      g.fillStyle = 'rgba(56,189,248,0.45)';
+      g.fillRect(620, 130, 300, 14);
+      // Warm rim strip
+      g.fillStyle = 'rgba(245,158,11,0.22)';
+      g.fillRect(40, 280, 180, 40);
+
+      // Blur pass via shadow/overlay
+      const tex = new THREE.CanvasTexture(c);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createLeatherTextures() {
+      const size = 512;
+      const colC = document.createElement('canvas');
+      colC.width = size; colC.height = size;
+      const cg = colC.getContext('2d');
+      cg.fillStyle = '#14171f';
+      cg.fillRect(0, 0, size, size);
+
+      const bumpC = document.createElement('canvas');
+      bumpC.width = size; bumpC.height = size;
+      const bg = bumpC.getContext('2d');
+      bg.fillStyle = '#808080';
+      bg.fillRect(0, 0, size, size);
+
+      // Deterministic pseudo-random leather pebble grain
+      let seed = 1337;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      for (let i = 0; i < 6500; i++) {
+        const x = rand() * size;
+        const y = rand() * size;
+        const r = 1.2 + rand() * 2.4;
+        const v = Math.floor(14 + rand() * 16);
+        cg.fillStyle = `rgb(${v},${v+2},${v+5})`;
+        cg.beginPath(); cg.arc(x, y, r, 0, Math.PI * 2); cg.fill();
+
+        const b = Math.floor(95 + rand() * 90);
+        bg.fillStyle = `rgb(${b},${b},${b})`;
+        bg.beginPath(); bg.arc(x, y, r, 0, Math.PI * 2); bg.fill();
+      }
+      // Subtle dashboard stitch line
+      cg.strokeStyle = 'rgba(255,255,255,0.08)';
+      cg.setLineDash([8, 6]);
+      cg.lineWidth = 2;
+      cg.beginPath(); cg.moveTo(0, 390); cg.lineTo(size, 390); cg.stroke();
+
+      const map = new THREE.CanvasTexture(colC);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(6, 3);
+      map.colorSpace = THREE.SRGBColorSpace;
+
+      const bump = new THREE.CanvasTexture(bumpC);
+      bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+      bump.repeat.set(6, 3);
+      return { map, bump };
+    }
+
+    function createGlowSpriteTex(rgbStr) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      const gr = g.createRadialGradient(128, 128, 12, 128, 128, 124);
+      gr.addColorStop(0, `rgba(${rgbStr}, 0.55)`);
+      gr.addColorStop(0.35, `rgba(${rgbStr}, 0.30)`);
+      gr.addColorStop(0.70, `rgba(${rgbStr}, 0.08)`);
+      gr.addColorStop(1, `rgba(${rgbStr}, 0)`);
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // ---------------------------------------------------------
+    // ROUNDED BOX & HARDWARE GEOMETRY BUILDER (10 x 3 x 3 cm)
+    // ---------------------------------------------------------
+    function createRoundedExtrude(w, h, d, r, bevel = 0.05) {
+      const shape = new THREE.Shape();
+      const hw = w / 2 - bevel, hh = h / 2 - bevel;
+      const cr = Math.min(r, hw, hh);
+      shape.moveTo(-hw + cr, -hh);
+      shape.lineTo(hw - cr, -hh);
+      shape.quadraticCurveTo(hw, -hh, hw, -hh + cr);
+      shape.lineTo(hw, hh - cr);
+      shape.quadraticCurveTo(hw, hh, hw - cr, hh);
+      shape.lineTo(-hw + cr, hh);
+      shape.quadraticCurveTo(-hw, hh, -hw, hh - cr);
+      shape.lineTo(-hw, -hh + cr);
+      shape.quadraticCurveTo(-hw, -hh, -hw + cr, -hh);
+
+      const geom = new THREE.ExtrudeGeometry(shape, {
+        depth: Math.max(0.02, d - bevel * 2),
+        bevelEnabled: true,
+        bevelSegments: 4,
+        steps: 1,
+        bevelSize: bevel,
+        bevelThickness: bevel,
+        curveSegments: 16
+      });
+      geom.center();
+      return geom;
+    }
+
+    // ---------------------------------------------------------
+    // THREE.JS RENDERER, SCENE, CAMERA & LIGHTING
+    // ---------------------------------------------------------
+    const canvas = document.getElementById('webgl');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(W, H, false);
+    renderer.setPixelRatio(1); // crisp 1920x1080 deterministic frames
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#04060c');
+    scene.fog = new THREE.FogExp2('#04060c', 0.028);
+
+    const envTex = createStudioEnvTexture();
+    scene.environment = envTex;
+
+    const camera = new THREE.PerspectiveCamera(36, W / H, 0.1, 160);
+    camera.position.set(0, 2.2, 13.5);
+
+    // Studio & Cockpit Lighting
+    const ambLight = new THREE.AmbientLight('#a8c7ff', 0.55);
+    scene.add(ambLight);
+
+    const keyLight = new THREE.DirectionalLight('#ffffff', 3.1);
+    keyLight.position.set(5, 9, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight);
+
+    const topRimLight = new THREE.DirectionalLight('#bae6fd', 2.2);
+    topRimLight.position.set(-2, 7, -8);
+    scene.add(topRimLight);
+
+    const rimCyan = new THREE.SpotLight('#38bdf8', 5.5, 34, Math.PI / 4, 0.5, 1.1);
+    rimCyan.position.set(-7, 5, -5);
+    scene.add(rimCyan);
+
+    const rimWarm = new THREE.SpotLight('#f59e0b', 2.2, 28, Math.PI / 3, 0.6, 1.1);
+    rimWarm.position.set(7, 4, -4);
+    scene.add(rimWarm);
+
+    // ---------------------------------------------------------
+    // DYNAMIC CANVAS 1: 0.96" OLED 128x64 DISPLAY
+    // ---------------------------------------------------------
+    const oledCanvas = document.createElement('canvas');
+    oledCanvas.width = 512;
+    oledCanvas.height = 256;
+    const oledCtx = oledCanvas.getContext('2d');
+    const oledTex = new THREE.CanvasTexture(oledCanvas);
+    oledTex.colorSpace = THREE.SRGBColorSpace;
+    oledTex.minFilter = THREE.LinearFilter;
+
+    function drawOledScreen(state, t) {
+      const g = oledCtx;
+      const CW = 512, CH = 256;
+      const inverted = (state.oledMode === 'OVERSPEED' && state.overspeedFlash);
+
+      g.fillStyle = inverted ? '#e2f1ff' : '#030811';
+      g.fillRect(0, 0, CW, CH);
+
+      // Subtle OLED scanline / dot matrix texture
+      g.fillStyle = inverted ? 'rgba(0,0,0,0.06)' : 'rgba(56,189,248,0.03)';
+      for (let y = 0; y < CH; y += 4) g.fillRect(0, y, CW, 1);
+
+      const fg = inverted ? '#040914' : '#e6f6ff';
+      const dim = inverted ? 'rgba(4,9,20,0.7)' : 'rgba(186,230,253,0.68)';
+      g.fillStyle = fg;
+      g.strokeStyle = fg;
+
+      if (state.oledMode === 'OVERSPEED') {
+        g.font = 'bold 34px monospace';
+        g.textAlign = 'center';
+        g.fillText('! OVERSPEED !', CW/2, 46);
+        g.font = 'bold 104px monospace';
+        g.fillText(`${Math.round(state.speed)}`, CW/2, 160);
+        g.font = 'bold 24px monospace';
+        g.fillText(`LIMIT: ${state.speedLimit} KM/H`, CW/2, 210);
+        g.fillRect(16, 232, CW - 32, 6);
+      } else if (state.oledMode === 'MAINT_DUE') {
+        // Hard Maintenance Lockout (Header pulses white/black)
+        if (state.dueBlinkOn) {
+          g.fillStyle = fg;
+          g.fillRect(10, 8, CW - 20, 48);
+          g.fillStyle = '#030811';
+        } else {
+          g.lineWidth = 4;
+          g.strokeRect(10, 8, CW - 20, 48);
+          g.fillStyle = fg;
+        }
+        g.font = 'bold 28px monospace';
+        g.textAlign = 'center';
+        g.fillText('! WAJIB SERVIS !', CW/2, 42);
+
+        g.fillStyle = dim;
+        g.font = 'bold 22px monospace';
+        g.fillText('SEGERA GANTI:', CW/2, 92);
+
+        g.fillStyle = fg;
+        g.font = 'bold 48px monospace';
+        g.fillText('Oli Mesin', CW/2, 154);
+
+        g.fillRect(16, 194, CW - 32, 3);
+        g.font = 'bold 21px monospace';
+        g.fillText("Klik 'Sudah Diganti'", CW/2, 228);
+      } else if (state.oledMode === 'MAINT_SOFT') {
+        // Soft 1-month boot warning: COMPLETELY STEADY (NO BLINK)
+        g.lineWidth = 4;
+        g.strokeRect(10, 8, CW - 20, 48);
+        g.font = 'bold 26px monospace';
+        g.textAlign = 'center';
+        g.fillText('PENGINGAT SERVIS', CW/2, 41);
+
+        g.fillStyle = dim;
+        g.font = 'bold 21px monospace';
+        g.fillText('Siapkan Ganti:', CW/2, 92);
+
+        g.fillStyle = fg;
+        g.font = 'bold 46px monospace';
+        g.fillText('Oli Mesin', CW/2, 152);
+
+        g.fillRect(16, 194, CW - 32, 3);
+        g.font = 'bold 22px monospace';
+        g.fillText('Jadwal < 1 Bulan', CW/2, 228);
+      } else if (state.oledMode === 'CLOCK') {
+        g.textAlign = 'left';
+        g.font = 'bold 22px monospace';
+        g.fillStyle = dim;
+        g.fillText('11 DES 2026', 24, 38);
+        g.textAlign = 'right';
+        g.fillText('GPS:7 SAT', CW - 24, 38);
+        g.fillRect(20, 52, CW - 40, 2);
+
+        g.fillStyle = fg;
+        g.textAlign = 'center';
+        g.font = 'bold 104px monospace';
+        g.fillText('19:25', CW/2, 166);
+        g.font = 'bold 22px monospace';
+        g.fillStyle = dim;
+        g.fillText(`ODO ${Math.round(state.odo).toLocaleString('id-ID')} KM`, CW/2, 226);
+      } else if (state.oledMode === 'SPEEDO') {
+        g.textAlign = 'left';
+        g.font = 'bold 20px monospace';
+        g.fillStyle = dim;
+        g.fillText('HUD LIVE', 22, 36);
+        g.textAlign = 'right';
+        g.fillText(`LIMIT ${state.speedLimit}`, CW - 22, 36);
+        g.fillRect(20, 48, CW - 40, 2);
+
+        g.fillStyle = fg;
+        g.textAlign = 'center';
+        g.font = 'bold 106px monospace';
+        g.fillText(`${Math.round(state.speed)}`, CW/2 - 36, 164);
+        g.font = 'bold 26px monospace';
+        g.fillText('KM/H', CW/2 + 95, 152);
+
+        g.fillStyle = dim;
+        g.font = 'bold 21px monospace';
+        g.fillText(`ODO ${Math.round(state.odo).toLocaleString('id-ID')} KM   TRIP ${state.trip.toFixed(1)}`, CW/2, 226);
+      } else if (state.oledMode === 'EQUALIZER') {
+        g.textAlign = 'left';
+        g.font = 'bold 20px monospace';
+        g.fillStyle = dim;
+        g.fillText('RANDOM: EQUALIZER', 22, 34);
+        g.textAlign = 'right';
+        g.fillText('19:25', CW - 22, 34);
+        const bars = 16;
+        const bw = 22, gap = 7, startX = 28;
+        g.fillStyle = fg;
+        for (let i = 0; i < bars; i++) {
+          const val = 0.25 + 0.72 * Math.abs(Math.sin(t * 7.2 + i * 0.65) * Math.cos(t * 3.1 - i * 0.4));
+          const segs = Math.max(2, Math.round(val * 12));
+          for (let s = 0; s < segs; s++) {
+            g.fillRect(startX + i * (bw + gap), CH - 24 - s * 14, bw, 9);
+          }
+        }
+      } else if (state.oledMode === 'HIGHWAY') {
+        g.textAlign = 'left';
+        g.font = 'bold 20px monospace';
+        g.fillStyle = dim;
+        g.fillText('RANDOM: HIGHWAY 3D', 22, 34);
+        // Horizon & perspective lines
+        const hy = 98;
+        g.strokeStyle = fg;
+        g.lineWidth = 3;
+        g.beginPath(); g.moveTo(0, hy); g.lineTo(CW, hy); g.stroke();
+        g.beginPath(); g.moveTo(CW/2 - 22, hy); g.lineTo(30, CH); g.stroke();
+        g.beginPath(); g.moveTo(CW/2 + 22, hy); g.lineTo(CW - 30, CH); g.stroke();
+        // Animated dashes
+        for (let i = 0; i < 4; i++) {
+          const z = ((t * 1.8 + i * 0.25) % 1.0);
+          const y = hy + z * z * (CH - hy);
+          const h = 6 + z * 18;
+          g.fillStyle = fg;
+          g.fillRect(CW/2 - 3, y, 6, h);
+        }
+        // Simple wireframe car silhouette rear
+        g.strokeRect(CW/2 - 44, CH - 62, 88, 34);
+        g.strokeRect(CW/2 - 30, CH - 84, 60, 22);
+      }
+
+      oledTex.needsUpdate = true;
+    }
+
+    // ---------------------------------------------------------
+    // DYNAMIC CANVAS 2: SMARTPHONE LIVE WEB DASHBOARD UI
+    // ---------------------------------------------------------
+    const phoneCanvas = document.createElement('canvas');
+    phoneCanvas.width = 720;
+    phoneCanvas.height = 1480;
+    const phoneCtx = phoneCanvas.getContext('2d');
+    const phoneTex = new THREE.CanvasTexture(phoneCanvas);
+    phoneTex.colorSpace = THREE.SRGBColorSpace;
+    phoneTex.minFilter = THREE.LinearFilter;
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function drawPhoneScreen(state, t) {
+      const g = phoneCtx;
+      const PW = 720, PH = 1480;
+
+      // Dark cockpit app background matching index.html
+      g.fillStyle = '#0b0f19';
+      g.fillRect(0, 0, PW, PH);
+
+      // Top status bar + app header
+      g.fillStyle = '#0f1626';
+      g.fillRect(0, 0, PW, 152);
+      g.fillStyle = '#94a3b8';
+      g.font = '600 22px sans-serif';
+      g.textAlign = 'left';
+      g.fillText('19:25', 42, 46);
+      g.textAlign = 'right';
+      g.fillText('5G   98%', PW - 42, 46);
+
+      // Brand header
+      roundRectPath(g, 36, 74, 48, 48, 12);
+      g.fillStyle = '#1e293b'; g.fill();
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 3; g.stroke();
+      g.fillStyle = '#ffffff';
+      g.textAlign = 'left';
+      g.font = '800 25px sans-serif';
+      g.fillText('Smart Maintenance Reminder', 98, 102);
+      g.fillStyle = '#38bdf8';
+      g.font = '600 18px sans-serif';
+      g.fillText('🛰️ GPS Terkoneksi (7 Satelit)', 98, 128);
+
+      // Live Telemetry green pill
+      roundRectPath(g, PW - 186, 82, 150, 38, 19);
+      g.fillStyle = 'rgba(16,185,129,0.16)'; g.fill();
+      g.fillStyle = '#10b981';
+      g.beginPath(); g.arc(PW - 164, 101, 6, 0, Math.PI*2); g.fill();
+      g.font = '700 16px sans-serif';
+      g.fillText('Live Telemetry', PW - 150, 107);
+
+      let curY = 176;
+
+      // Urgent DUE Alert Banner when due
+      if (state.isDue) {
+        roundRectPath(g, 32, curY, PW - 64, 156, 22);
+        g.fillStyle = 'rgba(239,68,68,0.22)'; g.fill();
+        g.strokeStyle = 'rgba(239,68,68,0.7)'; g.lineWidth = 2.5; g.stroke();
+        g.fillStyle = '#fecaca';
+        g.font = '800 24px sans-serif';
+        g.fillText('🚨 Peringatan Jatuh Tempo Servis!', 56, curY + 40);
+        g.fillStyle = '#fca5a5';
+        g.font = '500 18px sans-serif';
+        g.fillText('Oli Mesin mencapai 95.000 KM — OLED terkunci', 56, curY + 70);
+
+        // Glowing Emerald "✓ Sudah Diganti" button
+        roundRectPath(g, 56, curY + 88, 250, 48, 12);
+        const btnG = g.createLinearGradient(56, 0, 306, 0);
+        btnG.addColorStop(0, '#10b981'); btnG.addColorStop(1, '#059669');
+        g.fillStyle = btnG; g.fill();
+        g.fillStyle = '#ffffff';
+        g.font = '800 20px sans-serif';
+        g.textAlign = 'center';
+        g.fillText('✓ Sudah Diganti', 181, curY + 119);
+        g.textAlign = 'left';
+        curY += 174;
+      }
+
+      // Hero Speedometer Card
+      roundRectPath(g, 32, curY, PW - 64, 290, 26);
+      g.fillStyle = '#131b2e'; g.fill();
+      g.strokeStyle = state.isOverspeed ? '#ef4444' : 'rgba(255,255,255,0.09)';
+      g.lineWidth = state.isOverspeed ? 3 : 1.5; g.stroke();
+
+      g.fillStyle = '#94a3b8';
+      g.font = '700 20px sans-serif';
+      g.fillText('SPEEDOMETER', 58, curY + 42);
+      roundRectPath(g, PW - 186, curY + 20, 128, 34, 17);
+      g.fillStyle = state.isOverspeed ? 'rgba(239,68,68,0.22)' : 'rgba(56,189,248,0.16)'; g.fill();
+      g.fillStyle = state.isOverspeed ? '#fca5a5' : '#38bdf8';
+      g.textAlign = 'center';
+      g.font = '800 16px sans-serif';
+      g.fillText(state.isOverspeed ? 'OVERSPEED' : 'HUD LIVE', PW - 122, curY + 43);
+
+      // Semi-circular Gauge Arc
+      const gx = PW / 2, gy = curY + 215, gr = 135;
+      g.lineWidth = 18;
+      g.lineCap = 'round';
+      g.strokeStyle = '#1e293b';
+      g.beginPath(); g.arc(gx, gy, gr, Math.PI, Math.PI * 2); g.stroke();
+
+      const limitFrac = clamp(state.speedLimit / 140);
+      g.strokeStyle = 'rgba(239,68,68,0.45)';
+      g.beginPath(); g.arc(gx, gy, gr, Math.PI + limitFrac * Math.PI, Math.PI * 2); g.stroke();
+
+      const spdFrac = clamp(state.speed / 140);
+      g.strokeStyle = state.isOverspeed ? '#ef4444' : '#38bdf8';
+      g.beginPath(); g.arc(gx, gy, gr, Math.PI, Math.PI + spdFrac * Math.PI); g.stroke();
+
+      // Speed readout inside arc
+      g.fillStyle = state.isOverspeed ? '#ef4444' : '#ffffff';
+      g.font = '900 76px sans-serif';
+      g.fillText(`${Math.round(state.speed)}`, gx, gy - 22);
+      g.fillStyle = '#94a3b8';
+      g.font = '700 18px sans-serif';
+      g.fillText(`KM/H • LIMIT ${state.speedLimit}`, gx, gy + 12);
+
+      // ODO & Status strip bottom of card
+      g.textAlign = 'left';
+      g.fillStyle = '#cbd5e1';
+      g.font = '700 20px sans-serif';
+      g.fillText(`ODO: ${Math.round(state.odo).toLocaleString('id-ID')} KM`, 58, curY + 265);
+      g.textAlign = 'right';
+      g.fillStyle = state.isDue ? '#ef4444' : (state.isWarn ? '#f59e0b' : '#10b981');
+      g.fillText(state.isDue ? 'STATUS: DUE SERVIS' : (state.isWarn ? 'STATUS: WARNING' : 'STATUS: NORMAL'), PW - 58, curY + 265);
+      g.textAlign = 'left';
+      curY += 312;
+
+      // OLED Mode Selector Card
+      roundRectPath(g, 32, curY, PW - 64, 152, 24);
+      g.fillStyle = '#131b2e'; g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = '#f8fafc';
+      g.font = '700 21px sans-serif';
+      g.fillText('Mode Layar OLED (Live Sync)', 56, curY + 40);
+
+      const modes = [
+        { lbl: 'Speedo HUD', active: state.oledMode === 'SPEEDO' },
+        { lbl: 'Jam Digital', active: state.oledMode === 'CLOCK' },
+        { lbl: 'Mode Random', active: state.oledMode === 'EQUALIZER' || state.oledMode === 'HIGHWAY' }
+      ];
+      modes.forEach((m, idx) => {
+        const bx = 54 + idx * 208, by = curY + 62, bw = 192, bh = 66;
+        roundRectPath(g, bx, by, bw, bh, 14);
+        g.fillStyle = m.active ? 'rgba(56,189,248,0.22)' : '#1a2338';
+        g.fill();
+        g.strokeStyle = m.active ? '#38bdf8' : 'rgba(255,255,255,0.08)';
+        g.lineWidth = m.active ? 2.5 : 1; g.stroke();
+        g.fillStyle = m.active ? '#ffffff' : '#94a3b8';
+        g.font = '700 19px sans-serif';
+        g.textAlign = 'center';
+        g.fillText(m.lbl, bx + bw/2, by + 40);
+      });
+      g.textAlign = 'left';
+      curY += 174;
+
+      // LED Brightness + Tes Lampu Card
+      roundRectPath(g, 32, curY, PW - 64, 178, 24);
+      g.fillStyle = '#131b2e'; g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = '#f8fafc';
+      g.font = '700 21px sans-serif';
+      g.fillText(`Kecerahan LED: ${Math.round(state.ledBright * 100)}%`, 56, curY + 40);
+
+      // Slider track
+      roundRectPath(g, 56, curY + 64, PW - 112, 14, 7);
+      g.fillStyle = '#1e293b'; g.fill();
+      roundRectPath(g, 56, curY + 64, (PW - 112) * clamp(state.ledBright), 14, 7);
+      g.fillStyle = '#22c55e'; g.fill();
+      g.fillStyle = '#ffffff';
+      g.beginPath(); g.arc(56 + (PW - 112) * clamp(state.ledBright), curY + 71, 14, 0, Math.PI * 2); g.fill();
+
+      // Tes Lampu button + Reset Trip chip
+      roundRectPath(g, 56, curY + 104, 340, 52, 14);
+      g.fillStyle = state.flashTest ? '#f59e0b' : 'rgba(245,158,11,0.18)'; g.fill();
+      g.fillStyle = state.flashTest ? '#0b0f19' : '#fbbf24';
+      g.textAlign = 'center';
+      g.font = '800 19px sans-serif';
+      g.fillText(state.flashTest ? '⚡ TES LAMPU AKTIF (HEARTBEAT)' : '🔦 Tes Lampu Dual LED', 226, curY + 137);
+
+      roundRectPath(g, 414, curY + 104, 250, 52, 14);
+      g.fillStyle = '#1a2338'; g.fill();
+      g.fillStyle = '#38bdf8';
+      g.fillText('🔄 Kalibrasi / Trip', 539, curY + 137);
+      g.textAlign = 'left';
+      curY += 200;
+
+      // Maintenance Item Card (Oli Mesin dynamic lastServiceOdo -> nextServiceOdo!)
+      const lastSvc = state.maintLastOdo || 90000;
+      const nextSvc = lastSvc + 5000;
+      roundRectPath(g, 32, curY, PW - 64, 232, 24);
+      g.fillStyle = '#131b2e'; g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = '#f8fafc';
+      g.font = '700 22px sans-serif';
+      g.fillText(`Oli Mesin (${lastSvc.toLocaleString('id-ID')} → ${nextSvc.toLocaleString('id-ID')} KM)`, 56, curY + 44);
+      g.fillStyle = '#94a3b8';
+      g.font = '500 18px sans-serif';
+      g.fillText('Threshold Tetap: 1.000 KM • Notif Tiap 250 KM • Soft 1 Bln', 56, curY + 74);
+
+      const kmLeft = Math.max(0, nextSvc - state.odo);
+      const pct = clamp((state.odo - lastSvc) / 5000);
+      g.fillStyle = state.isDue ? '#ef4444' : (state.isWarn ? '#f59e0b' : '#10b981');
+      g.font = '800 20px sans-serif';
+      g.fillText(kmLeft > 0 ? `Sisa ${Math.round(kmLeft).toLocaleString('id-ID')} KM (${Math.round(pct*100)}%)` : '⚠️ JATUH TEMPO SERVIS!', 56, curY + 114);
+
+      roundRectPath(g, 56, curY + 130, PW - 112, 14, 7);
+      g.fillStyle = '#1e293b'; g.fill();
+      roundRectPath(g, 56, curY + 130, Math.max(12, (PW - 112) * pct), 14, 7);
+      g.fillStyle = state.isDue ? '#ef4444' : (state.isWarn ? '#f59e0b' : '#10b981'); g.fill();
+
+      // Quick badges bottom of card
+      roundRectPath(g, 56, curY + 162, 310, 44, 12);
+      g.fillStyle = 'rgba(56,189,248,0.12)'; g.fill();
+      g.fillStyle = '#7dd3fc';
+      g.font = '700 16px sans-serif';
+      g.fillText('📡 Offline Guard: Aktif (3 Hari)', 74, curY + 190);
+
+      roundRectPath(g, 384, curY + 162, 280, 44, 12);
+      g.fillStyle = 'rgba(16,185,129,0.18)'; g.fill();
+      g.fillStyle = '#34d399';
+      g.textAlign = 'center';
+      g.font = '800 18px sans-serif';
+      g.fillText('✓ Sudah Diganti', 524, curY + 190);
+      g.textAlign = 'left';
+
+      // Push Notification Drop-Down Banner at Top of Phone (100% opaque + shadow)
+      if (state.pushAlpha > 0.02) {
+        g.save();
+        g.globalAlpha = state.pushAlpha;
+        const ny = lerp(-120, 42, easeOutCubic(state.pushAlpha));
+        g.shadowColor = 'rgba(0,0,0,0.75)';
+        g.shadowBlur = 24;
+        g.shadowOffsetY = 10;
+        roundRectPath(g, 20, ny, PW - 40, 138, 24);
+        g.fillStyle = state.pushUrgent ? '#6b1414' : '#0f172a';
+        g.fill();
+        g.shadowColor = 'transparent';
+        g.strokeStyle = state.pushUrgent ? '#ef4444' : '#38bdf8';
+        g.lineWidth = 3; g.stroke();
+
+        g.fillStyle = '#ffffff';
+        g.font = '800 22px sans-serif';
+        g.fillText(state.pushTitle, 44, ny + 48);
+        g.fillStyle = '#e2e8f0';
+        g.font = '500 18px sans-serif';
+        g.fillText(state.pushBody, 44, ny + 84);
+        g.fillStyle = '#7dd3fc';
+        g.font = '700 15px sans-serif';
+        g.fillText('Smart Maintenance Reminder • Sekarang', 44, ny + 114);
+        g.restore();
+      }
+
+      // Touch Tap Ripple Indicator on Phone
+      if (state.tapAlpha > 0.01) {
+        g.save();
+        g.globalAlpha = state.tapAlpha;
+        g.strokeStyle = '#38bdf8';
+        g.lineWidth = 6;
+        g.beginPath(); g.arc(state.tapX, state.tapY, 26 + (1 - state.tapAlpha) * 34, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = 'rgba(56,189,248,0.35)';
+        g.beginPath(); g.arc(state.tapX, state.tapY, 22, 0, Math.PI * 2); g.fill();
+        g.restore();
+      }
+
+      phoneTex.needsUpdate = true;
+    }
+
+    // ---------------------------------------------------------
+    // 3D MODEL 1: ESP32 DEVICE MATCHING BLUEPRINT (10 x 3 x 3 cm)
+    // Scale: 1.0 unit = 1 cm -> Device = 6.0 x 1.8 x 1.8 (10:3:3 exact!)
+    // ---------------------------------------------------------
+    const deviceGroup = new THREE.Group();
+    const SCALE = 0.62; // 10cm -> 6.2 units, 3cm -> 1.86 units
+
+    const matBody = new THREE.MeshStandardMaterial({
+      color: '#2b3446',
+      metalness: 0.78,
+      roughness: 0.24,
+      envMapIntensity: 1.65
+    });
+    const matDarkTrim = new THREE.MeshStandardMaterial({
+      color: '#151b26',
+      metalness: 0.58,
+      roughness: 0.36
+    });
+    const matChrome = new THREE.MeshStandardMaterial({
+      color: '#cbd5e1',
+      metalness: 0.94,
+      roughness: 0.16,
+      envMapIntensity: 1.8
+    });
+    const matGlass = new THREE.MeshPhysicalMaterial({
+      color: '#08101c',
+      metalness: 0.05,
+      roughness: 0.06,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      transparent: true,
+      opacity: 0.32
+    });
+
+    // Main 10 x 3 x 3 cm enclosure
+    const bodyMesh = new THREE.Mesh(createRoundedExtrude(10 * SCALE, 3 * SCALE, 3 * SCALE, 0.28 * SCALE, 0.08 * SCALE), matBody);
+    bodyMesh.castShadow = true;
+    bodyMesh.receiveShadow = true;
+    deviceGroup.add(bodyMesh);
+
+    // Subtle 4 Silicone Rubber Feet on Bottom
+    const footGeom = new THREE.CylinderGeometry(0.18 * SCALE, 0.2 * SCALE, 0.08 * SCALE, 16);
+    [[-4.1, -2.1], [4.1, -2.1], [-4.1, 2.1], [4.1, 2.1]].forEach(([fx, fz]) => {
+      // Wait: Bottom View shows 4 corner feet
+    });
+    [[-4.1, -0.95], [4.1, -0.95], [-4.1, 0.95], [4.1, 0.95]].forEach(([fx, fz]) => {
+      const f = new THREE.Mesh(footGeom, matDarkTrim);
+      f.position.set(fx * SCALE, -1.52 * SCALE, fz * SCALE);
+      deviceGroup.add(f);
+    });
+
+    // Top-Left Stepped Square GPS Module (matches Top View & Front/Side Views!)
+    const gpsBase = new THREE.Mesh(createRoundedExtrude(2.45 * SCALE, 0.28 * SCALE, 2.35 * SCALE, 0.16 * SCALE, 0.03), matDarkTrim);
+    gpsBase.position.set(-2.65 * SCALE, 1.56 * SCALE, 0);
+    gpsBase.castShadow = true;
+    deviceGroup.add(gpsBase);
+
+    const gpsTop = new THREE.Mesh(createRoundedExtrude(2.05 * SCALE, 0.34 * SCALE, 1.95 * SCALE, 0.12 * SCALE, 0.025), matBody);
+    gpsTop.position.set(-2.65 * SCALE, 1.72 * SCALE, 0);
+    gpsTop.castShadow = true;
+    deviceGroup.add(gpsTop);
+
+    const gpsPin = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * SCALE, 0.12 * SCALE, 0.08 * SCALE, 20), matChrome);
+    gpsPin.position.set(-2.65 * SCALE, 1.89 * SCALE, 0);
+    deviceGroup.add(gpsPin);
+
+    // Front-Left Recessed Dual LED Light-Bar Module (per Front View blueprint!)
+    const ledFrame = new THREE.Mesh(createRoundedExtrude(5.1 * SCALE, 1.55 * SCALE, 0.22 * SCALE, 0.22 * SCALE, 0.03), matDarkTrim);
+    ledFrame.position.set(-1.95 * SCALE, 0.02 * SCALE, 1.44 * SCALE);
+    deviceGroup.add(ledFrame);
+
+    // 4 Corner Chrome Standoffs
+    const postGeom = new THREE.CylinderGeometry(0.11 * SCALE, 0.11 * SCALE, 0.22 * SCALE, 16);
+    [[-4.05, 0.42], [-0.05, 0.42], [-4.05, -0.38], [-0.05, -0.38]].forEach(([px, py]) => {
+      const p = new THREE.Mesh(postGeom, matChrome);
+      p.rotation.x = Math.PI / 2;
+      p.position.set(px * SCALE, py * SCALE, 1.54 * SCALE);
+      deviceGroup.add(p);
+    });
+
+    // Two Parallel Horizontal Glowing Light Bars:
+    // Top bar = GREEN_LED_PIN (Normal Status PWM) | Bottom bar = ORANGE_LED_PIN (Warning/Alert)
+    const greenBarMat = new THREE.MeshStandardMaterial({
+      color: '#064e3b', emissive: '#10b981', emissiveIntensity: 0.7, roughness: 0.18, metalness: 0.1
+    });
+    const orangeBarMat = new THREE.MeshStandardMaterial({
+      color: '#451a03', emissive: '#ff5500', emissiveIntensity: 0.0, roughness: 0.18, metalness: 0.1
+    });
+    const barGeom = createRoundedExtrude(4.25 * SCALE, 0.24 * SCALE, 0.20 * SCALE, 0.11 * SCALE, 0.02);
+    const greenBar = new THREE.Mesh(barGeom, greenBarMat);
+    greenBar.position.set(-2.05 * SCALE, 0.36 * SCALE, 1.55 * SCALE);
+    deviceGroup.add(greenBar);
+
+    const orangeBar = new THREE.Mesh(barGeom, orangeBarMat);
+    orangeBar.position.set(-2.05 * SCALE, -0.34 * SCALE, 1.55 * SCALE);
+    deviceGroup.add(orangeBar);
+
+    // Volumetric Halo Glow Sprites & Real Physical PointLights for LEDs
+    const greenHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: createGlowSpriteTex('16, 185, 129'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.35
+    }));
+    greenHalo.scale.set(4.5, 1.8, 1);
+    greenHalo.position.set(-2.05 * SCALE, 0.36 * SCALE, 1.72 * SCALE);
+    deviceGroup.add(greenHalo);
+
+    const orangeHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: createGlowSpriteTex('255, 92, 0'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.0
+    }));
+    orangeHalo.scale.set(5.2, 2.3, 1);
+    orangeHalo.position.set(-2.05 * SCALE, -0.34 * SCALE, 1.75 * SCALE);
+    deviceGroup.add(orangeHalo);
+
+    const greenPointLight = new THREE.PointLight('#10b981', 0.8, 7.5, 1.6);
+    greenPointLight.position.set(-1.3, 0.2, 1.4);
+    deviceGroup.add(greenPointLight);
+
+    const orangePointLight = new THREE.PointLight('#ff4500', 0.0, 9.0, 1.4);
+    orangePointLight.position.set(-1.3, -0.1, 1.5);
+    deviceGroup.add(orangePointLight);
+
+    // Front-Right 0.96" OLED Bezel + Dynamic Screen + Right Indicator Dot
+    const oledBezel = new THREE.Mesh(createRoundedExtrude(2.85 * SCALE, 1.55 * SCALE, 0.16 * SCALE, 0.14 * SCALE, 0.025), matDarkTrim);
+    oledBezel.position.set(2.45 * SCALE, 0.02 * SCALE, 1.46 * SCALE);
+    deviceGroup.add(oledBezel);
+
+    const oledScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.50 * SCALE, 1.25 * SCALE),
+      new THREE.MeshBasicMaterial({ map: oledTex })
+    );
+    oledScreen.position.set(2.45 * SCALE, 0.02 * SCALE, 1.545 * SCALE);
+    deviceGroup.add(oledScreen);
+
+    const oledGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.65 * SCALE, 1.38 * SCALE), matGlass);
+    oledGlass.position.set(2.45 * SCALE, 0.02 * SCALE, 1.56 * SCALE);
+    deviceGroup.add(oledGlass);
+
+    // Small circular touch/sensor dot to right of OLED (exact blueprint!)
+    const dotRing = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * SCALE, 0.22 * SCALE, 0.06 * SCALE, 24), matChrome);
+    dotRing.rotation.x = Math.PI / 2;
+    dotRing.position.set(4.32 * SCALE, 0.02 * SCALE, 1.50 * SCALE);
+    deviceGroup.add(dotRing);
+
+    // Left Side Wall Dual Connector Pins (matches Side & Bottom blueprint!)
+    const sidePinGeom = new THREE.CylinderGeometry(0.11 * SCALE, 0.11 * SCALE, 0.42 * SCALE, 16);
+    [0.36, -0.34].forEach(py => {
+      const sp = new THREE.Mesh(sidePinGeom, matChrome);
+      sp.rotation.z = Math.PI / 2;
+      sp.position.set(-5.14 * SCALE, py * SCALE, 0);
+      deviceGroup.add(sp);
+    });
+
+    // Blueprint CAD Wireframe Overlay Group (for Act 1 materialization!)
+    const blueprintGroup = new THREE.Group();
+    const bpMat = new THREE.LineBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.92 });
+    const wireBody = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(10*SCALE, 3*SCALE, 3*SCALE)), bpMat);
+    const wireGps  = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.45*SCALE, 0.62*SCALE, 2.35*SCALE)), bpMat);
+    wireGps.position.set(-2.65*SCALE, 1.66*SCALE, 0);
+    const wireOled = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.85*SCALE, 1.55*SCALE, 0.2*SCALE)), bpMat);
+    wireOled.position.set(2.45*SCALE, 0.02*SCALE, 1.48*SCALE);
+    const wireLed  = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(5.1*SCALE, 1.55*SCALE, 0.2*SCALE)), bpMat);
+    wireLed.position.set(-1.95*SCALE, 0.02*SCALE, 1.48*SCALE);
+    blueprintGroup.add(wireBody, wireGps, wireOled, wireLed);
+    deviceGroup.add(blueprintGroup);
+
+    scene.add(deviceGroup);
+
+    // ---------------------------------------------------------
+    // 3D MODEL 2: SMARTPHONE WITH LIVE WEB DASHBOARD UI
+    // ---------------------------------------------------------
+    const phoneGroup = new THREE.Group();
+    const phoneChassis = new THREE.Mesh(
+      createRoundedExtrude(2.35, 4.78, 0.24, 0.30, 0.045),
+      new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.88, roughness: 0.20, envMapIntensity: 1.8 })
+    );
+    phoneChassis.castShadow = true;
+    phoneGroup.add(phoneChassis);
+
+    const phoneScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.14, 4.46),
+      new THREE.MeshBasicMaterial({ map: phoneTex })
+    );
+    phoneScreen.position.z = 0.125;
+    phoneGroup.add(phoneScreen);
+
+    const phoneGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.18, 4.50), matGlass);
+    phoneGlass.position.z = 0.132;
+    phoneGroup.add(phoneGlass);
+
+    // Sleek Titanium MagSafe Dashboard Mount Base under Smartphone
+    const phoneStandArm = new THREE.Mesh(
+      createRoundedExtrude(0.45, 1.5, 0.22, 0.08, 0.02),
+      new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.85, roughness: 0.28 })
+    );
+    phoneStandArm.position.set(0, -2.55, -0.05);
+    phoneGroup.add(phoneStandArm);
+
+    phoneGroup.position.set(3.8, 0.88, 0.6);
+    phoneGroup.scale.setScalar(0.001);
+    phoneGroup.visible = false;
+    scene.add(phoneGroup);
+
+    // ---------------------------------------------------------
+    // ENVIRONMENT 1: STUDIO PEDESTAL (Act 1 & Act 7)
+    // ---------------------------------------------------------
+    const studioGroup = new THREE.Group();
+    const pedMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(7.2, 7.8, 0.6, 64),
+      new THREE.MeshStandardMaterial({ color: '#090d16', metalness: 0.6, roughness: 0.35 })
+    );
+    pedMesh.position.y = -1.26;
+    pedMesh.receiveShadow = true;
+    studioGroup.add(pedMesh);
+
+    const pedRing = new THREE.Mesh(
+      new THREE.TorusGeometry(6.8, 0.025, 16, 128),
+      new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.45 })
+    );
+    pedRing.rotation.x = Math.PI / 2;
+    pedRing.position.y = -0.95;
+    studioGroup.add(pedRing);
+    scene.add(studioGroup);
+
+    // ---------------------------------------------------------
+    // ENVIRONMENT 2: REALISTIC NIGHT CAR DASHBOARD + MOVING HIGHWAY
+    // ---------------------------------------------------------
+    const carGroup = new THREE.Group();
+    carGroup.visible = false;
+
+    const leather = createLeatherTextures();
+    const dashMat = new THREE.MeshStandardMaterial({
+      map: leather.map,
+      bumpMap: leather.bump,
+      bumpScale: 0.025,
+      roughness: 0.68,
+      metalness: 0.08,
+      envMapIntensity: 0.65
+    });
+
+    // Curved car dashboard top deck underneath the device (top at y = -0.95 -> device sits flush!)
+    const dashDeck = new THREE.Mesh(createRoundedExtrude(28, 1.4, 9.5, 0.4, 0.15), dashMat);
+    dashDeck.position.set(0, -1.65, -0.4);
+    dashDeck.receiveShadow = true;
+    carGroup.add(dashDeck);
+
+    // Instrument binnacle hood positioned clearly to the left of the ESP32 device
+    const binnacle = new THREE.Mesh(createRoundedExtrude(6.4, 1.5, 3.2, 0.65, 0.15), dashMat);
+    binnacle.position.set(-9.4, -0.75, 0.3);
+    carGroup.add(binnacle);
+
+    // Steering wheel top arc silhouette clearly at far-left cockpit edge (never blocking device!)
+    const steerWheel = new THREE.Mesh(
+      new THREE.TorusGeometry(2.5, 0.19, 16, 48, Math.PI * 1.1),
+      new THREE.MeshStandardMaterial({ color: '#151a24', roughness: 0.45, metalness: 0.3 })
+    );
+    steerWheel.position.set(-9.4, -1.75, 2.7);
+    steerWheel.rotation.z = -0.25;
+    steerWheel.rotation.x = -0.15;
+    carGroup.add(steerWheel);
+
+    // Subtle glowing blue digital instrument cluster inside binnacle
+    const clusterGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.8, 1.1),
+      new THREE.MeshBasicMaterial({ color: '#0ea5e9', transparent: true, opacity: 0.22 })
+    );
+    clusterGlow.position.set(-9.4, -0.65, 1.95);
+    carGroup.add(clusterGlow);
+
+    // Windshield A-pillars framing the night highway view
+    const pillarGeo = new THREE.BoxGeometry(0.85, 16, 1.0);
+    const pillarMat = new THREE.MeshStandardMaterial({ color: '#0d1119', roughness: 0.75 });
+    const leftPillar = new THREE.Mesh(pillarGeo, pillarMat);
+    leftPillar.position.set(-12.2, 4.5, -4.5);
+    leftPillar.rotation.z = -0.35;
+    leftPillar.rotation.x = -0.45;
+    carGroup.add(leftPillar);
+
+    const rightPillar = new THREE.Mesh(pillarGeo, pillarMat);
+    rightPillar.position.set(12.2, 4.5, -4.5);
+    rightPillar.rotation.z = 0.35;
+    rightPillar.rotation.x = -0.45;
+    carGroup.add(rightPillar);
+
+    // Night Sky Backdrop + City Horizon Skyline visible through windshield!
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 1024; skyCanvas.height = 512;
+    const skg = skyCanvas.getContext('2d');
+    const skyGr = skg.createLinearGradient(0, 0, 0, 512);
+    skyGr.addColorStop(0, '#040814');
+    skyGr.addColorStop(0.55, '#0b1830');
+    skyGr.addColorStop(0.82, '#132a4a');
+    skyGr.addColorStop(1, '#070b14');
+    skg.fillStyle = skyGr;
+    skg.fillRect(0, 0, 1024, 512);
+    // Distant city building silhouettes & tiny lit windows
+    let bSeed = 42;
+    const bRand = () => { bSeed = (bSeed * 16807) % 2147483647; return (bSeed - 1) / 2147483646; };
+    for (let bx = 0; bx < 1024; bx += 22) {
+      const bh = 40 + bRand() * 110;
+      const by = 410 - bh;
+      skg.fillStyle = '#060c18';
+      skg.fillRect(bx, by, 20, bh + 30);
+      for (let wy = by + 10; wy < 405; wy += 12) {
+        if (bRand() > 0.45) {
+          skg.fillStyle = bRand() > 0.7 ? 'rgba(251,191,36,0.42)' : 'rgba(125,211,252,0.35)';
+          skg.fillRect(bx + 4, wy, 4, 5);
+          skg.fillRect(bx + 11, wy, 4, 5);
+        }
+      }
+    }
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    skyTex.colorSpace = THREE.SRGBColorSpace;
+    const skyWall = new THREE.Mesh(
+      new THREE.PlaneGeometry(110, 42),
+      new THREE.MeshBasicMaterial({ map: skyTex, fog: false })
+    );
+    skyWall.position.set(0, 10.5, -62);
+    carGroup.add(skyWall);
+
+    // Night Highway Road Plane + Bright Edge Rails + Moving Center Dashes
+    const roadPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(46, 85),
+      new THREE.MeshStandardMaterial({ color: '#0d1424', roughness: 0.42, metalness: 0.25 })
+    );
+    roadPlane.rotation.x = -Math.PI / 2;
+    roadPlane.position.set(0, -1.8, -46);
+    carGroup.add(roadPlane);
+
+    [-7.5, 7.5].forEach(rx => {
+      const edgeLine = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.24, 82),
+        new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.55 })
+      );
+      edgeLine.rotation.x = -Math.PI / 2;
+      edgeLine.position.set(rx, -1.78, -46);
+      carGroup.add(edgeLine);
+    });
+
+    const dashLines = [];
+    const lineMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe' });
+    for (let i = 0; i < 14; i++) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 3.4), lineMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(-1.5, -1.77, -8 - i * 6.2);
+      carGroup.add(m);
+      dashLines.push(m);
+    }
+
+    // Passing Roadside Streetlight Glow Orbs + Distant City Skyline Silhouette
+    const bokehOrbs = [];
+    const orbTexCyan = createGlowSpriteTex('56, 189, 248');
+    const orbTexWarm = createGlowSpriteTex('251, 191, 36');
+    const orbTexRed  = createGlowSpriteTex('239, 68, 68');
+    for (let i = 0; i < 16; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: i % 3 === 0 ? orbTexWarm : (i % 4 === 0 ? orbTexRed : orbTexCyan),
+        transparent: true, blending: THREE.AdditiveBlending, opacity: 0.65
+      }));
+      const side = (i % 2 === 0) ? -1 : 1;
+      sp.position.set(side * (9 + (i % 3) * 2.5), 1.6 + (i % 3) * 1.1, -12 - i * 5.0);
+      sp.scale.set(2.2, 2.2, 1);
+      carGroup.add(sp);
+      bokehOrbs.push({ sp, side, baseZ: -12 - i * 5.0 });
+    }
+
+    scene.add(carGroup);
+
+    // ---------------------------------------------------------
+    // HUD ELEMENTS & DETERMINISTIC CHOREOGRAPHY ENGINE
+    // ---------------------------------------------------------
+    const elBrandTag    = document.getElementById('brandTag');
+    const elBrandDot    = document.getElementById('brandDot');
+    const elContextPill = document.getElementById('contextPill');
+    const elPillDot     = document.getElementById('pillDot');
+    const elPillText    = document.getElementById('pillText');
+    const elRadarHud    = document.getElementById('speedRadarHud');
+    const elRadarNum    = document.getElementById('radarSpeedNum');
+    const elRadarLimit  = document.getElementById('radarLimitNum');
+    const elRadarBadge  = document.getElementById('radarBadge');
+    const elCaption     = document.getElementById('sceneCaption');
+    const elCapKicker   = document.getElementById('capKicker');
+    const elCapTitle    = document.getElementById('capTitle');
+    const elCapDesc     = document.getElementById('capDesc');
+    const elOutro       = document.getElementById('outroLockup');
+    const elWash        = document.getElementById('ambientWash');
+    const elCurtain     = document.getElementById('blackCurtain');
+
+    let roadScroll = 0;
+    let lastT = 0;
+
+    function setCaption(kicker, title, desc, color = '#38bdf8') {
+      elCapKicker.textContent = kicker;
+      elCapKicker.style.color = color;
+      elCapTitle.innerHTML = title;
+      elCapDesc.textContent = desc;
+    }
+
+    function computeStateAt(t) {
+      // Defaults
+      const st = {
+        oledMode: 'CLOCK',
+        speed: 54,
+        speedLimit: 60,
+        odo: 94180,
+        maintLastOdo: 90000,
+        trip: 14.8,
+        ledBright: 0.45,
+        greenPower: 0.55,
+        orangePower: 0.0,
+        flashTest: false,
+        isOverspeed: false,
+        overspeedFlash: false,
+        isWarn: false,
+        isDue: false,
+        dueBlinkOn: false,
+        pushAlpha: 0,
+        pushUrgent: false,
+        pushTitle: '',
+        pushBody: '',
+        tapAlpha: 0,
+        tapX: 0,
+        tapY: 0,
+        envMode: 'STUDIO', // STUDIO | COCKPIT
+        phoneVisible: 0,
+        roadSpeed: 18,
+        washRed: 0
+      };
+
+      // Scene 1 & 2 (0 - 10.5s): Blueprint Reveal -> Cockpit Drop
+      if (t < 10.5) {
+        st.envMode = t < 7.8 ? 'STUDIO' : 'COCKPIT';
+        st.oledMode = t < 5.5 ? 'CLOCK' : 'SPEEDO';
+        st.speed = t < 7.8 ? 0 : lerp(0, 56, smoothstep(7.8, 10.5, t));
+        st.odo = 90000;
+        st.greenPower = 0.65;
+        st.phoneVisible = smoothstep(9.2, 10.5, t);
+        st.roadSpeed = st.speed * 0.45;
+      }
+      // Scene 3 (10.5 - 17.5s): 3 OLED Modes + Random Animations
+      else if (t < 17.5) {
+        st.envMode = 'COCKPIT';
+        st.phoneVisible = 1;
+        st.odo = 90012 + (t - 10.5) * 2;
+        st.speed = 58 + Math.sin(t * 1.4) * 3;
+        st.roadSpeed = 24;
+        if (t < 12.6) {
+          st.oledMode = 'CLOCK';
+          if (t > 10.6 && t < 11.4) { st.tapAlpha = 1 - (t - 10.6)/0.8; st.tapX = 360; st.tapY = 585; }
+        } else if (t < 14.9) {
+          st.oledMode = 'SPEEDO';
+          if (t > 12.6 && t < 13.4) { st.tapAlpha = 1 - (t - 12.6)/0.8; st.tapX = 152; st.tapY = 585; }
+        } else if (t < 16.2) {
+          st.oledMode = 'EQUALIZER';
+          if (t > 14.9 && t < 15.6) { st.tapAlpha = 1 - (t - 14.9)/0.7; st.tapX = 568; st.tapY = 585; }
+        } else {
+          st.oledMode = 'HIGHWAY';
+        }
+      }
+      // Scene 4 (17.5 - 23.0s): LED Brightness Slider + Heartbeat Flash Test + Trip/Odo
+      else if (t < 23.0) {
+        st.envMode = 'COCKPIT';
+        st.phoneVisible = 1;
+        st.oledMode = 'SPEEDO';
+        st.odo = 94000;
+        st.trip = t > 21.8 ? 0.0 : 18.4;
+        st.speed = 55;
+        st.roadSpeed = 24;
+
+        if (t < 20.0) {
+          // Smooth Brightness slider ramp 15% -> 100%
+          const p = smoothstep(17.7, 19.7, t);
+          st.ledBright = lerp(0.15, 1.0, p);
+          st.greenPower = lerp(0.18, 1.35, p);
+        } else {
+          // Tes Lampu: solid bright 1.0s then Lub-Dub Heartbeat fade!
+          st.flashTest = true;
+          st.ledBright = 1.0;
+          if (t < 20.8 && t > 20.0) { st.tapAlpha = 1 - (t - 20.0)/0.8; st.tapX = 226; st.tapY = 825; }
+          if (t < 21.0) {
+            st.greenPower = 1.4;
+            st.orangePower = 1.4;
+          } else {
+            const cyc = ((t - 21.0) * 1000) % 900;
+            let hb = 0;
+            if (cyc < 180) hb = cyc / 180;
+            else if (cyc < 340) hb = 1 - (cyc - 180) / 160 * 0.7;
+            else if (cyc < 500) hb = 0.3 + (cyc - 340) / 160 * 0.55;
+            else hb = Math.max(0, 0.85 - (cyc - 500) / 280 * 0.85);
+            st.greenPower = hb * 1.4;
+            st.orangePower = hb * 1.4;
+          }
+        }
+      }
+      // Scene 5 (23.0 - 29.0s): Speed Limit Alarm Illustration!
+      else if (t < 29.0) {
+        st.envMode = 'COCKPIT';
+        st.phoneVisible = 1;
+        st.odo = 94240;
+        st.ledBright = 0.65;
+
+        if (t < 24.4) {
+          st.speed = lerp(52, 68, smoothstep(23.2, 24.4, t));
+        } else if (t < 27.6) {
+          st.speed = lerp(68, 88, smoothstep(24.4, 25.8, t)) + Math.sin(t * 6) * 1.2;
+        } else {
+          st.speed = lerp(88, 54, smoothstep(27.6, 28.9, t));
+        }
+
+        st.roadSpeed = st.speed * 0.85;
+        st.isOverspeed = st.speed > st.speedLimit;
+        if (st.isOverspeed) {
+          st.oledMode = 'OVERSPEED';
+          const blink = Math.floor(t / 0.175) % 2 === 0;
+          st.overspeedFlash = blink;
+          st.greenPower = 0.0;
+          st.orangePower = blink ? 1.55 : 0.05;
+          st.washRed = 0.78;
+        } else {
+          st.oledMode = 'SPEEDO';
+          st.greenPower = 0.65;
+          st.orangePower = 0.0;
+          st.washRed = 0;
+        }
+      }
+      // Scene 6A (29.0 - 32.0s): Next Service 90k -> 95k + Fixed 1000km Threshold + 250km Phone Notif
+      else if (t < 32.0) {
+        st.envMode = 'COCKPIT';
+        st.phoneVisible = 1;
+        st.oledMode = 'SPEEDO';
+        st.speed = 50;
+        st.roadSpeed = 20;
+        st.odo = lerp(94480, 94780, smoothstep(29.0, 31.4, t));
+        st.isWarn = true;
+        st.greenPower = 0.65;
+        st.pushAlpha = smoothstep(30.1, 30.5, t) * (1 - smoothstep(31.7, 32.0, t));
+        st.pushUrgent = false;
+        st.pushTitle = '⚠️ Segera Ganti Oli Mesin (Sisa 250 KM)';
+        st.pushBody = 'Target 95.000 KM • Ambang 1.000 KM • Notif tiap 250 KM';
+      }
+      // Scene 6B (32.0 - 34.5s): 1-Month Soft Boot Warning (OLED Steady/Diam + ONLY Orange LED Blinks!)
+      else if (t < 34.5) {
+        st.envMode = 'COCKPIT';
+        st.phoneVisible = 1;
+        st.oledMode = 'MAINT_SOFT';
+        st.speed = 0;
+        st.roadSpeed = 4;
+        st.odo = 94780;
+        st.isWarn = true;
+        st.greenPower = 0.0;
+        st.orangePower = (Math.floor(t / 0.5) % 2 === 0) ? 1.25 : 0.02;
+      }
+      // Scene 6C (34.5 - 38.0s): HARD KM DUE LOCKOUT (0.5s Max Orange Blink + OLED Lock)
+      else if (t < 38.0) {
+        st.envMode = 'COCKPIT';
+        st.phoneVisible = 1;
+        st.oledMode = 'MAINT_DUE';
+        st.speed = 0;
+        st.roadSpeed = 2;
+        st.odo = 95002;
+        st.isDue = true;
+        const blink500 = (Math.floor(t / 0.5) % 2 === 0);
+        st.dueBlinkOn = blink500;
+        st.greenPower = 0.0;
+        st.orangePower = blink500 ? 1.65 : 0.02;
+        st.washRed = 0.65;
+        st.pushAlpha = smoothstep(34.8, 35.2, t) * (1 - smoothstep(37.5, 38.0, t));
+        st.pushUrgent = true;
+        st.pushTitle = '🚨 WAJIB GANTI: Oli Mesin!';
+        st.pushBody = 'Jatuh tempo 95.000 KM! Klik "Sudah Diganti" di web.';
+      }
+      // Scene 6D (38.0 - 40.5s): One-Tap "✓ Sudah Diganti" -> Instant Recovery!
+      else if (t < 40.5) {
+        st.envMode = 'COCKPIT';
+        st.phoneVisible = 1;
+        const tapped = t >= 38.6;
+        st.isDue = !tapped;
+        if (!tapped) {
+          st.oledMode = 'MAINT_DUE';
+          st.dueBlinkOn = true;
+          st.greenPower = 0.0;
+          st.orangePower = 1.3;
+          st.odo = 95002;
+          st.maintLastOdo = 90000;
+          if (t > 38.1) { st.tapAlpha = clamp(1 - (t - 38.1)/0.6); st.tapX = 181; st.tapY = 290; }
+        } else {
+          st.oledMode = 'CLOCK';
+          st.greenPower = 0.85;
+          st.orangePower = 0.0;
+          st.odo = 95002;
+          st.maintLastOdo = 95002;
+          st.pushAlpha = smoothstep(38.7, 39.0, t) * (1 - smoothstep(40.1, 40.5, t));
+          st.pushUrgent = false;
+          st.pushTitle = '✅ Oli Mesin Sudah Diganti';
+          st.pushBody = 'Odometer servis direset • Layar OLED & LED kembali normal';
+        }
+        st.speed = 0;
+        st.roadSpeed = 8;
+      }
+      // Scene 7 (40.5 - 45.0s): Flagship Samsung Hero Outro
+      else {
+        st.envMode = 'STUDIO';
+        st.phoneVisible = 1;
+        st.oledMode = 'CLOCK';
+        st.speed = 0;
+        st.odo = 95002;
+        st.maintLastOdo = 95002;
+        st.greenPower = 0.85;
+        st.orangePower = 0.0;
+      }
+
+      return st;
+    }
+
+    // ---------------------------------------------------------
+    // MASTER DETERMINISTIC FRAME RENDERER
+    // ---------------------------------------------------------
+    window.renderAtTime = function(t) {
+      t = clamp(t, 0, TOTAL_DURATION);
+      const dt = Math.max(0, t - lastT);
+      lastT = t;
+
+      const st = computeStateAt(t);
+
+      // Update OLED & Phone Live Textures
+      drawOledScreen(st, t);
+      drawPhoneScreen(st, t);
+
+      // Update Hardware Emissive LEDs & Halo Blooms
+      greenBarMat.emissiveIntensity = st.greenPower * 2.4;
+      orangeBarMat.emissiveIntensity = st.orangePower * 2.8;
+      greenHalo.material.opacity = clamp(st.greenPower * 0.45, 0, 0.85);
+      orangeHalo.material.opacity = clamp(st.orangePower * 0.55, 0, 0.95);
+      greenPointLight.intensity = st.greenPower * 1.4;
+      orangePointLight.intensity = st.orangePower * 2.2;
+
+      // Blueprint Wireframe Dissolve in Act 1 (0 - 5.0s)
+      const bpAlpha = t < 2.2 ? 1.0 : (1.0 - smoothstep(2.2, 4.4, t));
+      blueprintGroup.visible = bpAlpha > 0.01;
+      bpMat.opacity = bpAlpha;
+      const bodyFade = t < 1.8 ? 0.08 : smoothstep(1.8, 3.8, t);
+      bodyMesh.material.transparent = bodyFade < 0.99;
+      bodyMesh.material.opacity = bodyFade;
+
+      // Environment visibility & Road Motion
+      studioGroup.visible = (st.envMode === 'STUDIO');
+      carGroup.visible = (st.envMode === 'COCKPIT');
+
+      if (st.envMode === 'COCKPIT') {
+        roadScroll += dt * st.roadSpeed;
+        for (let i = 0; i < dashLines.length; i++) {
+          const z = -8 - ((i * 6.2 - roadScroll) % 86.8 + 86.8) % 86.8;
+          dashLines[i].position.z = z;
+        }
+        for (let i = 0; i < bokehOrbs.length; i++) {
+          const o = bokehOrbs[i];
+          const z = -12 - (((i * 5.0) - roadScroll * 1.15) % 80 + 80) % 80;
+          o.sp.position.z = z;
+        }
+        scene.background.set('#050914');
+        scene.fog.color.set('#050914');
+      } else {
+        scene.background.set('#03050a');
+        scene.fog.color.set('#03050a');
+      }
+
+      // Phone 3D Scale / Float Choreography
+      if (st.phoneVisible > 0.01) {
+        phoneGroup.visible = true;
+        const ps = easeOutCubic(st.phoneVisible);
+        phoneGroup.scale.setScalar(ps * 0.82);
+        if (t >= 40.5) {
+          // Outro lockup: side-by-side nicely framed below title!
+          const outT = smoothstep(40.5, 42.5, t);
+          phoneGroup.position.set(lerp(3.65, 3.35, outT), lerp(0.95, 0.45, outT), lerp(0.55, 0.4, outT));
+          phoneGroup.rotation.set(0, lerp(-0.22, -0.18, outT), 0);
+        } else {
+          phoneGroup.position.set(3.65, 0.95 + Math.sin(t * 1.2) * 0.03, 0.55);
+          phoneGroup.rotation.set(-0.03, -0.22, 0.01);
+        }
+      } else {
+        phoneGroup.visible = false;
+      }
+
+      // Device Pose & Camera Choreography (Smooth Samsung Gimbals!)
+      if (t < 5.5) {
+        // Act 1: Orbiting blueprint -> photoreal hero spin
+        const ang = lerp(-0.85, 0.25, easeInOutCubic(t / 5.5));
+        deviceGroup.position.set(0, Math.sin(t * 1.4) * 0.08, 0);
+        deviceGroup.rotation.set(lerp(0.28, 0.10, t / 5.5), ang, 0);
+        camera.position.set(0, lerp(2.0, 1.3, t / 5.5), lerp(11.5, 8.8, smoothstep(0, 5.5, t)));
+        camera.lookAt(0, 0.1, 0);
+      } else if (t < 8.0) {
+        // Act 2a: Macro sweep across GPS -> LED -> OLED
+        const p = easeInOutCubic((t - 5.5) / 2.5);
+        deviceGroup.position.set(0, 0, 0);
+        deviceGroup.rotation.set(0.14, lerp(-0.22, 0.18, p), 0);
+        camera.position.set(lerp(-2.2, 1.8, p), 0.95, 6.8);
+        camera.lookAt(lerp(-1.2, 1.0, p), 0.1, 0);
+      } else if (t < 10.5) {
+        // Act 2b: Lands smoothly onto night Car Dashboard
+        const p = easeInOutCubic((t - 8.0) / 2.5);
+        deviceGroup.position.set(lerp(0, -1.65, p), 0, 0);
+        deviceGroup.rotation.set(lerp(0.14, 0.0, p), lerp(0.18, 0.14, p), 0);
+        camera.position.set(lerp(1.8, 0.65, p), lerp(0.95, 1.15, p), lerp(6.8, 11.2, p));
+        camera.lookAt(lerp(1.0, 0.65, p), 0.35, 0);
+      } else if (t < 40.5) {
+        // Acts 3-6: Cockpit Dashboard Demo Camera (full device + full smartphone + night highway!)
+        let camX = 0.65, camY = 1.15, camZ = 11.2, lookX = 0.65, lookY = 0.42;
+        let devX = -1.65, devY = 0.0, devRotY = 0.16;
+
+        if (t >= 17.5 && t < 23.0) {
+          const p = smoothstep(17.5, 19.0, t);
+          camZ = lerp(11.2, 10.2, p);
+          camX = lerp(0.65, 0.45, p);
+        } else if (t >= 23.0 && t < 29.0) {
+          camZ = 11.4;
+          camY = 1.25 + (st.isOverspeed ? Math.sin(t * 28) * 0.025 : 0);
+          lookY = 0.55;
+        } else if (t >= 32.0 && t < 38.0) {
+          const p = smoothstep(32.0, 33.2, t);
+          camX = lerp(0.65, -0.15, p);
+          camZ = lerp(11.2, 9.6, p);
+          lookX = lerp(0.65, 0.25, p);
+        }
+
+        deviceGroup.position.set(devX, devY, 0);
+        deviceGroup.rotation.set(0, devRotY + Math.sin(t * 0.5) * 0.02, 0);
+        camera.position.set(camX + Math.sin(t * 0.7) * 0.08, camY, camZ);
+        camera.lookAt(lookX, lookY, 0);
+      } else {
+        // Act 7 (40.5 - 45.0s): Outro Studio Lockup Pullback
+        const p = easeOutCubic((t - 40.5) / 2.8);
+        deviceGroup.position.set(lerp(-1.65, -1.85, p), lerp(0, -0.15, p), 0);
+        deviceGroup.rotation.set(0, lerp(0.16, 0.24, p), 0);
+        camera.position.set(lerp(0.5, 0.3, p), lerp(1.0, 0.9, p), lerp(10.5, 12.6, p));
+        camera.lookAt(0.55, 0.55, 0);
+      }
+
+      // Caution Screen Wash
+      elWash.style.opacity = st.washRed;
+
+      // HUD Caption & Context Pills Choreography
+      const hudFade = t < 40.3 ? 1 : 1 - smoothstep(40.3, 41.2, t);
+      elBrandTag.style.opacity = smoothstep(0.4, 1.2, t) * hudFade;
+      elBrandTag.style.transform = `translateY(${lerp(10, 0, smoothstep(0.4, 1.2, t))}px)`;
+
+      // Context Pill Top-Right
+      elContextPill.style.opacity = smoothstep(5.5, 6.2, t) * hudFade;
+      if (t < 10.5) {
+        elPillText.textContent = '10 × 3 × 3 cm • GPS + Dual LED + OLED';
+        elPillDot.style.background = '#38bdf8';
+      } else if (t < 17.5) {
+        elPillText.textContent = '3 Mode OLED: Jam, Speedo HUD & Animasi';
+        elPillDot.style.background = '#38bdf8';
+      } else if (t < 23.0) {
+        elPillText.textContent = 'Kontrol Kecerahan & Tes Lampu via Web';
+        elPillDot.style.background = '#22c55e';
+      } else if (t < 29.0) {
+        elPillText.textContent = st.isOverspeed ? '⚠️ SPEED LIMIT ALARM AKTIF!' : 'Speed Limit Guard: 60 KM/H';
+        elPillDot.style.background = st.isOverspeed ? '#ef4444' : '#10b981';
+      } else if (t < 32.0) {
+        elPillText.textContent = 'Threshold 1.000 KM • Notif HP Tiap 250 KM';
+        elPillDot.style.background = '#f59e0b';
+      } else if (t < 34.5) {
+        elPillText.textContent = 'Soft Warning 1 Bln: OLED Diam + Oren Kedip';
+        elPillDot.style.background = '#f59e0b';
+      } else if (t < 38.0) {
+        elPillText.textContent = '🚨 Jatuh Tempo: OLED Terkunci + Kedip 0.5s';
+        elPillDot.style.background = '#ef4444';
+      } else {
+        elPillText.textContent = '✓ Sudah Diganti → Sistem Normal';
+        elPillDot.style.background = '#10b981';
+      }
+
+      // Speed Radar Illustration HUD (Act 5: Speed Limit!)
+      if (t >= 23.1 && t <= 28.9) {
+        elRadarHud.style.opacity = smoothstep(23.1, 23.6, t) * (1 - smoothstep(28.4, 28.9, t));
+        elRadarNum.textContent = Math.round(st.speed);
+        elRadarNum.style.color = st.isOverspeed ? '#ef4444' : '#ffffff';
+        elRadarLimit.textContent = `${st.speedLimit} KM/H`;
+        elRadarBadge.textContent = st.isOverspeed ? '⚠️ OVERSPEED ALARM' : 'SAFE CRUISING';
+        elRadarBadge.style.background = st.isOverspeed ? 'rgba(239,68,68,0.28)' : 'rgba(16,185,129,0.2)';
+        elRadarBadge.style.color = st.isOverspeed ? '#fecaca' : '#34d399';
+      } else {
+        elRadarHud.style.opacity = 0;
+      }
+
+      // Editorial Captions per Beat Scene
+      let capOp = 0;
+      if (t < 5.3) {
+        capOp = smoothstep(0.5, 1.2, t) * (1 - smoothstep(4.6, 5.3, t));
+        setCaption('AUTOMOTIVE IOT ARCHITECTURE', 'Presisi 10 × 3 × 3 cm.', 'Modul GPS terintegrasi, dua bar LED PWM, dan layar OLED 0.96" dalam bodi ringkas.', '#38bdf8');
+      } else if (t >= 5.5 && t < 10.3) {
+        capOp = smoothstep(5.5, 6.2, t) * (1 - smoothstep(9.6, 10.3, t));
+        setCaption('SEAMLESS DASHBOARD FIT', 'Dirancang Untuk Cockpit Anda.', 'Terpasang rapi di dashboard mobil, langsung terhubung real-time ke Firebase Web App.', '#38bdf8');
+      } else if (t >= 10.6 && t < 17.3) {
+        capOp = smoothstep(10.6, 11.2, t) * (1 - smoothstep(16.7, 17.3, t));
+        setCaption('3 MODE TAMPILAN OLED', 'Jam. Speedo HUD.<br>Hingga Animasi 60fps.', 'Ganti mode tampilan maupun animasi Equalizer & Highway 3D instan dari smartphone.', '#7dd3fc');
+      } else if (t >= 17.6 && t < 22.8) {
+        capOp = smoothstep(17.6, 18.2, t) * (1 - smoothstep(22.2, 22.8, t));
+        setCaption('SMART HARDWARE CONTROL', 'Kecerahan LED &<br>Heartbeat Lamp Test.', 'Atur intensitas PWM 0–100%, uji lampu heartbeat, kalibrasi ODO & reset trip dari web.', '#34d399');
+      } else if (t >= 23.2 && t < 28.8) {
+        capOp = smoothstep(23.2, 23.8, t) * (1 - smoothstep(28.2, 28.8, t));
+        setCaption('SPEED LIMIT GUARD', st.isOverspeed ? 'Peringatan Seketika<br>Saat Melewati Batas.' : 'Pantau Kecepatan<br>Secara Real-Time.', 'Ketika melaju di atas batas, OLED memberi strobo peringatan & LED menyala cepat.', st.isOverspeed ? '#f87171' : '#38bdf8');
+      } else if (t >= 29.1 && t < 31.9) {
+        capOp = smoothstep(29.1, 29.6, t) * (1 - smoothstep(31.4, 31.9, t));
+        setCaption('PREDICTIVE MAINTENANCE', 'Notifikasi HP Otomatis<br>Setiap 250 KM.', 'Isi langsung KM servis selanjutnya. Threshold tetap 1.000 KM + reminder 3 hari offline.', '#fbbf24');
+      } else if (t >= 32.1 && t < 34.4) {
+        capOp = smoothstep(32.1, 32.6, t) * (1 - smoothstep(34.0, 34.4, t));
+        setCaption('SOFT WARNING • H-1 BULAN', 'Pengingat Awal Saat<br>Alat Baru Menyala.', 'Layar OLED menampilkan komponen dengan tenang tanpa kedip; hanya lampu oren berkedip.', '#fbbf24');
+      } else if (t >= 34.6 && t < 37.9) {
+        capOp = smoothstep(34.6, 35.1, t) * (1 - smoothstep(37.4, 37.9, t));
+        setCaption('CRITICAL SERVICE LOCKOUT', 'Terkunci Sampai<br>Komponen Diganti.', 'Saat jatuh tempo, OLED fokus menampilkan komponen wajib ganti & LED berkedip 0.5 detik penuh.', '#f87171');
+      } else if (t >= 38.1 && t < 40.3) {
+        capOp = smoothstep(38.1, 38.5, t) * (1 - smoothstep(39.8, 40.3, t));
+        setCaption('ONE-TAP CONFIRMATION', 'Tekan "Sudah Diganti".<br>Kembali Normal.', 'Satu klik di web mereset jadwal servis dan langsung membuka kunci layar OLED & LED.', '#34d399');
+      }
+      elCaption.style.opacity = capOp;
+      elCaption.style.transform = `translateY(${lerp(18, 0, capOp)}px)`;
+
+      // Outro Lockup (41.0 - 44.5s)
+      if (t >= 41.0) {
+        const op = smoothstep(41.0, 42.2, t) * (1 - smoothstep(44.2, 45.0, t));
+        elOutro.style.opacity = op;
+      } else {
+        elOutro.style.opacity = 0;
+      }
+
+      // Opening & Closing Cinema Black Curtain
+      const openFade = 1 - smoothstep(0.0, 0.7, t);
+      const closeFade = smoothstep(44.1, 45.0, t);
+      elCurtain.style.opacity = Math.max(openFade, closeFade);
+
+      renderer.render(scene, camera);
+    };
+
+    // Interactive Preview Mode when opened manually without ?render=1
+    if (!location.search.includes('render=1')) {
+      let start = performance.now();
+      function loop(now) {
+        const t = ((now - start) / 1000) % TOTAL_DURATION;
+        window.renderAtTime(t);
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    } else {
+      window.renderAtTime(0);
+    }
+  })();
+  </script>
+</body>
+</html>
