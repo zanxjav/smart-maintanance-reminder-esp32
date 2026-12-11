@@ -56,6 +56,9 @@ volatile int ledBrightnessPwm     = DEFAULT_LED_BRIGHTNESS_PWM;
 
 #define OLED_UPDATE_INTERVAL_MS  60      // ~16 fps (animasi equalizer lebih halus)
 #define LED_BLINK_INTERVAL_MS    175
+#define MAINT_BLINK_INTERVAL_MS  500     // Kedip peringatan perawatan 0,5 detik kecerahan penuh (255)
+#define SOFT_BLINK_INTERVAL_MS   500     // Kedip lampu oren saja saat soft reminder (OLED diam tanpa kedip)
+#define SOFT_BOOT_DISPLAY_MS     10000UL // Durasi tampil soft reminder saat device baru hidup (10 detik)
 #define WEB_SEND_INTERVAL_MS     1000
 #define WEB_SYNC_INTERVAL_MS     1000    // 1 detik polling (respons flash test cepat)
 
@@ -82,6 +85,23 @@ volatile double tripKm          = 0.0;
 volatile double currentSpeed    = 0.0;
 volatile bool   gpsFix          = false;
 volatile bool   overSpeedActive = false;
+
+// Maintenance Due Lockout State (sinkron Web <-> NVS <-> ESP32)
+volatile bool   maintDueActive     = false;
+volatile double maintNextOdo       = 0.0;
+volatile bool   maintDirtyNvs      = false;
+char            maintDueName[32]   = "";
+char            maintNextName[32]  = "";
+unsigned long   lastMaintBlinkMs   = 0;
+bool            maintBlinkState    = false;
+
+// Soft Time Warning (1 Bulan sebelum: saat baru hidup OLED tampil diam tanpa kedip, hanya LED oren berkedip)
+volatile bool   maintSoftPersisted = false;
+char            maintSoftName[32]  = "";
+volatile bool   softBootActive     = false;
+unsigned long   softBootEndMs      = 0;
+unsigned long   lastSoftBlinkMs    = 0;
+bool            softBlinkState     = false;
 
 // 3 MODE OLED:
 // 0: Mode Speedo HUD (Dashboard Speedometer)
@@ -180,7 +200,7 @@ void setLedBrightness(int percent, bool saveToNvs = false) {
     portEXIT_CRITICAL(&dataMux);
 
     // Langsung terapkan perubahan ke LED fisik jika kondisi sedang normal
-    if (!flashTestActive && !overSpeedActive && !hourlyChimeActive) {
+    if (!flashTestActive && !overSpeedActive && !hourlyChimeActive && !maintDueActive && !softBootActive) {
         ledcWrite(GREEN_LED_PIN, ledBrightnessPwm);
     }
 
@@ -340,6 +360,32 @@ void loadOdo() {
         setLedBrightness(savedBright, false);
         Serial.printf("[LED] Restored Brightness: %d%% (PWM: %d)\n", ledBrightnessPercent, ledBrightnessPwm);
     }
+
+    // Muat status peringatan perawatan tersimpan di NVS
+    maintDueActive = preferences.getBool("maintDue", false);
+    String savedDueComp = preferences.getString("maintComp", "");
+    savedDueComp.toCharArray(maintDueName, sizeof(maintDueName));
+    double savedNextOdo = preferences.getDouble("mNextOdo", 0.0);
+    if (!isnan(savedNextOdo) && savedNextOdo >= 0.0) {
+        maintNextOdo = savedNextOdo;
+    }
+    String savedNextName = preferences.getString("mNextName", "");
+    savedNextName.toCharArray(maintNextName, sizeof(maintNextName));
+
+    // Muat soft warning 1 bulan sebelum (aktif otomatis saat device baru hidup)
+    maintSoftPersisted = preferences.getBool("maintSoft", false);
+    String savedSoftComp = preferences.getString("maintSComp", "");
+    savedSoftComp.toCharArray(maintSoftName, sizeof(maintSoftName));
+    if (maintSoftPersisted && !maintDueActive) {
+        softBootActive  = true;
+        softBootEndMs   = millis() + SOFT_BOOT_DISPLAY_MS;
+        lastSoftBlinkMs = millis();
+        softBlinkState  = true;
+    }
+
+    Serial.printf("[MAINT] NVS Loaded: due=%d comp=%s soft=%d sComp=%s nextOdo=%.0f\n",
+                  maintDueActive ? 1 : 0, maintDueName,
+                  maintSoftPersisted ? 1 : 0, maintSoftName, maintNextOdo);
 }
 
 void saveOdo() {
@@ -454,6 +500,19 @@ void updateTripAndOdo() {
 
 void updateWarning() {
     overSpeedActive = gpsFix && (currentSpeed > speedLimit);
+
+    // Evaluasi jatuh tempo secara lokal juga jika ODO melampaui target servis tersimpan
+    portENTER_CRITICAL(&dataMux);
+    if (!maintDueActive && maintNextOdo > 0.5 && odoKm >= maintNextOdo) {
+        maintDueActive = true;
+        if (maintNextName[0] != '\0') {
+            snprintf(maintDueName, sizeof(maintDueName), "%s", maintNextName);
+        } else {
+            snprintf(maintDueName, sizeof(maintDueName), "Servis Berkala");
+        }
+        maintDirtyNvs = true;
+    }
+    portEXIT_CRITICAL(&dataMux);
 }
 
 // ============================================================
@@ -536,6 +595,35 @@ void updateLED() {
         return;
     }
 
+    // PRIORITAS 4: Peringatan Perawatan Jatuh Tempo (Hijau Mati, LED Warning Kedip 0,5 Detik Kecerahan Maksimal)
+    if (maintDueActive) {
+        greenLedOff();
+        if (millis() - lastMaintBlinkMs >= MAINT_BLINK_INTERVAL_MS) {
+            lastMaintBlinkMs = millis();
+            maintBlinkState = !maintBlinkState;
+            if (maintBlinkState) orangeLedOn(); else orangeLedOff();
+        }
+        return;
+    }
+
+    // PRIORITAS 5: Soft Time Reminder saat Device Baru Hidup (Hanya LED Oren Berkedip, OLED Diam)
+    if (softBootActive) {
+        if ((long)(millis() - softBootEndMs) >= 0) {
+            softBootActive = false;
+            orangeLedOff();
+            greenLedOn();
+            Serial.println(F("[MAINT SOFT] Tampilan awal selesai -> kembali ke mode normal."));
+        } else {
+            greenLedOff();
+            if (millis() - lastSoftBlinkMs >= SOFT_BLINK_INTERVAL_MS) {
+                lastSoftBlinkMs = millis();
+                softBlinkState = !softBlinkState;
+                if (softBlinkState) orangeLedOn(); else orangeLedOff();
+            }
+            return;
+        }
+    }
+
     // STATUS NORMAL: LED Hijau Menyala Redup (Anti-Silau), LED Oren Mati
     greenLedOn();
     orangeLedOff();
@@ -545,7 +633,7 @@ void updateLED() {
 // HOURLY CHIME (LED Oren kedip 3x di menit :00)
 // ============================================================
 void checkHourlyChime() {
-    if (!dateTimeValid || hourlyChimeActive || overSpeedActive || flashTestActive) return;
+    if (!dateTimeValid || hourlyChimeActive || overSpeedActive || flashTestActive || maintDueActive || softBootActive) return;
 
     if (wibMinute == 0 && wibSecond <= 2 && wibHour != lastChimeHour) {
         lastChimeHour = wibHour;
@@ -1103,6 +1191,68 @@ void updateOLED() {
 
     display.invertDisplay(false);
 
+    // MAINTENANCE DUE LOCKOUT (Terkunci hanya menampilkan peringatan komponen sampai "Sudah Diganti")
+    bool isMaintDue = false;
+    char compBuf[32];
+    portENTER_CRITICAL(&dataMux);
+    isMaintDue = maintDueActive;
+    snprintf(compBuf, sizeof(compBuf), "%s", maintDueName[0] ? maintDueName : "Servis Berkala");
+    portEXIT_CRITICAL(&dataMux);
+
+    if (isMaintDue) {
+        if (maintBlinkState) {
+            display.fillRect(0, 0, SCREEN_WIDTH, 15, SSD1306_WHITE);
+            display.setTextColor(SSD1306_BLACK);
+            printCentered("! WAJIB SERVIS !", 4, 1);
+            display.setTextColor(SSD1306_WHITE);
+        } else {
+            display.drawRect(0, 0, SCREEN_WIDTH, 15, SSD1306_WHITE);
+            display.setTextColor(SSD1306_WHITE);
+            printCentered("! WAJIB SERVIS !", 4, 1);
+        }
+
+        printCentered("SEGERA GANTI:", 18, 1);
+        int compLen = strlen(compBuf);
+        if (compLen <= 10) {
+            printCentered(compBuf, 29, 2);
+        } else {
+            printCentered(compBuf, 32, 1);
+        }
+
+        display.drawFastHLine(0, 49, SCREEN_WIDTH, SSD1306_WHITE);
+        printCentered("Klik 'Sudah Diganti'", 53, 1);
+        display.display();
+        return;
+    }
+
+    // SOFT TIME WARNING (1 bulan sebelum: tampil saat baru hidup TANPA BERKEDIP, hanya LED oren yang berkedip)
+    bool isSoftBoot = false;
+    char softCompBuf[32];
+    portENTER_CRITICAL(&dataMux);
+    isSoftBoot = softBootActive;
+    snprintf(softCompBuf, sizeof(softCompBuf), "%s", maintSoftName[0] ? maintSoftName : "Servis Berkala");
+    portEXIT_CRITICAL(&dataMux);
+
+    if (isSoftBoot) {
+        display.invertDisplay(false);
+        display.setTextColor(SSD1306_WHITE);
+        display.drawRect(0, 0, SCREEN_WIDTH, 15, SSD1306_WHITE);
+        printCentered("PENGINGAT SERVIS", 4, 1);
+
+        printCentered("Siapkan Ganti:", 19, 1);
+        int softLen = strlen(softCompBuf);
+        if (softLen <= 10) {
+            printCentered(softCompBuf, 30, 2);
+        } else {
+            printCentered(softCompBuf, 33, 1);
+        }
+
+        display.drawFastHLine(0, 49, SCREEN_WIDTH, SSD1306_WHITE);
+        printCentered("Jadwal < 1 Bulan", 53, 1);
+        display.display();
+        return;
+    }
+
     char dateStr[14], timeStr[10];
     if (dateTimeValid) {
         snprintf(dateStr, sizeof(dateStr), "%d %s", wibDay, MONTH_NAMES[wibMonth - 1]);
@@ -1292,6 +1442,7 @@ void sendTelemetryToWeb() {
     double curTrip   = tripKm;
     double curLimit  = speedLimit;
     bool isOverSpeed = overSpeedActive;
+    bool isMaintDue  = maintDueActive;
     bool isFlash     = flashTestActive;
     bool isFix       = gpsFix;
     int curDispMode  = oledDisplayMode;
@@ -1300,17 +1451,20 @@ void sendTelemetryToWeb() {
 
     int sendSpeed = (curSpd >= 2.0) ? (int)(curSpd + 0.5) : 0;
     double sendRawSpeed = (curSpd >= 2.0) ? curSpd : 0.0;
+    time_t nowEpoch = time(nullptr);
+    long sendEpoch = (nowEpoch > 1700000000) ? (long)nowEpoch : 0L;
 
-    char json[500];
+    char json[560];
     snprintf(json, sizeof(json),
         "{\"speed\":%d,\"rawSpeed\":%.1f,\"odo\":%ld,\"trip\":%.2f,"
         "\"speedLimit\":%d,\"displayMode\":%d,\"randomSubMode\":%d,\"ledBrightness\":%d,\"gps\":\"%s\",\"esp32\":\"Online\","
-        "\"status\":\"%s\",\"date\":\"%s\",\"time\":\"%s\","
-        "\"lastUpdate\":\"%s\",\"lat\":%.6f,\"lng\":%.6f,\"satellites\":%d}",
+        "\"status\":\"%s\",\"maintDue\":%s,\"date\":\"%s\",\"time\":\"%s\","
+        "\"lastUpdate\":\"%s\",\"lastEpoch\":%ld,\"lat\":%.6f,\"lng\":%.6f,\"satellites\":%d}",
         sendSpeed, sendRawSpeed, (long)(curOdo + 0.5), curTrip,
         (int)curLimit, curDispMode, curRndSub, ledBrightnessPercent, isFix ? "Connected" : "No Signal",
-        (isOverSpeed || isFlash) ? "Warning" : "Normal",
-        dateBuf, timeBuf, timeBuf,
+        (isOverSpeed || isFlash || isMaintDue) ? "Warning" : "Normal",
+        isMaintDue ? "true" : "false",
+        dateBuf, timeBuf, timeBuf, sendEpoch,
         gps.location.lat(), gps.location.lng(), gps.satellites.value()
     );
 
@@ -1343,6 +1497,35 @@ static uint64_t parseTimestamp(const String& payload) {
     int numStart = colonIdx + 1;
     while (numStart < (int)payload.length() && (payload.charAt(numStart) == ' ' || payload.charAt(numStart) == '\t')) numStart++;
     return strtoull(payload.c_str() + numStart, NULL, 10);
+}
+
+static bool parseJsonBoolKey(const String& payload, const char* key, bool& outVal) {
+    int idx = payload.indexOf(key);
+    if (idx < 0) return false;
+    int colon = payload.indexOf(':', idx + strlen(key));
+    if (colon < 0) return false;
+    for (int i = colon + 1; i < (int)payload.length(); i++) {
+        char c = payload.charAt(i);
+        if (c == ' ' || c == '\t') continue;
+        if (c == 't') { outVal = true; return true; }
+        if (c == 'f') { outVal = false; return true; }
+        break;
+    }
+    return false;
+}
+
+static bool parseJsonStringKey(const String& payload, const char* key, char* outBuf, size_t maxLen) {
+    int idx = payload.indexOf(key);
+    if (idx < 0) return false;
+    int colon = payload.indexOf(':', idx + strlen(key));
+    if (colon < 0) return false;
+    int q1 = payload.indexOf('"', colon + 1);
+    if (q1 < 0) return false;
+    int q2 = payload.indexOf('"', q1 + 1);
+    if (q2 < 0) return false;
+    String val = payload.substring(q1 + 1, q2);
+    val.toCharArray(outBuf, maxLen);
+    return true;
 }
 
 void syncCommandsFromWeb() {
@@ -1411,6 +1594,124 @@ void syncCommandsFromWeb() {
             int newBright = payload.substring(lbIdx + 16).toInt();
             if (newBright >= 0 && newBright <= 100 && newBright != ledBrightnessPercent) {
                 setLedBrightness(newBright, true);
+            }
+        }
+
+        // E. Status Peringatan Perawatan Komponen (Jatuh Tempo & "Sudah Diganti" dari Web)
+        bool remoteMaintDue = false;
+        bool hasMaintDue = parseJsonBoolKey(payload, "\"maintDue\"", remoteMaintDue);
+
+        char remoteComp[32] = "";
+        parseJsonStringKey(payload, "\"maintComp\"", remoteComp, sizeof(remoteComp));
+
+        double remoteNextOdo = maintNextOdo;
+        int mnoIdx = payload.indexOf("\"maintNextOdo\":");
+        if (mnoIdx >= 0) {
+            double parsedOdo = payload.substring(mnoIdx + 15).toDouble();
+            if (!isnan(parsedOdo) && parsedOdo >= 0.0) remoteNextOdo = parsedOdo;
+        }
+
+        char remoteNextName[32] = "";
+        bool hasNextName = parseJsonStringKey(payload, "\"maintNextName\"", remoteNextName, sizeof(remoteNextName));
+
+        if (hasMaintDue || mnoIdx >= 0) {
+            bool changed = false;
+            portENTER_CRITICAL(&dataMux);
+            if (fabs(remoteNextOdo - maintNextOdo) > 0.5) {
+                maintNextOdo = remoteNextOdo;
+                changed = true;
+            }
+            if (hasNextName && strcmp(remoteNextName, maintNextName) != 0) {
+                snprintf(maintNextName, sizeof(maintNextName), "%s", remoteNextName);
+                changed = true;
+            }
+            if (hasMaintDue) {
+                bool finalDue = remoteMaintDue || (maintNextOdo > 0.5 && odoKm >= maintNextOdo);
+                if (!remoteMaintDue && (maintNextOdo <= 0.5 || odoKm < maintNextOdo)) {
+                    finalDue = false;
+                }
+                if (finalDue != maintDueActive) {
+                    maintDueActive = finalDue;
+                    changed = true;
+                }
+                if (finalDue) {
+                    const char* targetComp = remoteComp[0] ? remoteComp : (maintNextName[0] ? maintNextName : "Servis Berkala");
+                    if (strcmp(targetComp, maintDueName) != 0) {
+                        snprintf(maintDueName, sizeof(maintDueName), "%s", targetComp);
+                        changed = true;
+                    }
+                } else if (maintDueName[0] != '\0') {
+                    maintDueName[0] = '\0';
+                    changed = true;
+                }
+            }
+            bool needFlush = changed || maintDirtyNvs;
+            maintDirtyNvs = false;
+            bool curDueCopy = maintDueActive;
+            double curNextOdoCopy = maintNextOdo;
+            char curDueNameCopy[32];
+            char curNextNameCopy[32];
+            snprintf(curDueNameCopy, sizeof(curDueNameCopy), "%s", maintDueName);
+            snprintf(curNextNameCopy, sizeof(curNextNameCopy), "%s", maintNextName);
+            portEXIT_CRITICAL(&dataMux);
+
+            if (needFlush) {
+                preferences.putBool("maintDue", curDueCopy);
+                preferences.putString("maintComp", curDueNameCopy);
+                preferences.putDouble("mNextOdo", curNextOdoCopy);
+                preferences.putString("mNextName", curNextNameCopy);
+                Serial.printf("[MAINT] Synced: due=%d comp=%s nextOdo=%.0f\n",
+                              curDueCopy ? 1 : 0, curDueNameCopy, curNextOdoCopy);
+            }
+        }
+
+        // F. Soft Time Warning (1 bulan sebelum jatuh tempo -> tampil diam di OLED saat device baru hidup)
+        bool remoteMaintSoft = false;
+        bool hasMaintSoft = parseJsonBoolKey(payload, "\"maintSoft\"", remoteMaintSoft);
+
+        char remoteSoftComp[32] = "";
+        bool hasSoftComp = parseJsonStringKey(payload, "\"maintSoftComp\"", remoteSoftComp, sizeof(remoteSoftComp));
+
+        if (hasMaintSoft) {
+            bool softChanged = false;
+            bool triggerNow  = false;
+            portENTER_CRITICAL(&dataMux);
+            if (remoteMaintSoft != maintSoftPersisted) {
+                maintSoftPersisted = remoteMaintSoft;
+                softChanged = true;
+                if (remoteMaintSoft && !maintDueActive) {
+                    triggerNow = true;
+                }
+            }
+            if (remoteMaintSoft) {
+                const char* srcSoft = (hasSoftComp && remoteSoftComp[0]) ? remoteSoftComp : "Servis Berkala";
+                if (strcmp(srcSoft, maintSoftName) != 0) {
+                    snprintf(maintSoftName, sizeof(maintSoftName), "%s", srcSoft);
+                    softChanged = true;
+                    if (!maintDueActive) triggerNow = true;
+                }
+            } else {
+                softBootActive = false;
+                if (maintSoftName[0] != '\0') {
+                    maintSoftName[0] = '\0';
+                    softChanged = true;
+                }
+            }
+            if (triggerNow) {
+                softBootActive  = true;
+                softBootEndMs   = millis() + SOFT_BOOT_DISPLAY_MS;
+                lastSoftBlinkMs = millis();
+                softBlinkState  = true;
+            }
+            bool softCopy = maintSoftPersisted;
+            char softNameCopy[32];
+            snprintf(softNameCopy, sizeof(softNameCopy), "%s", maintSoftName);
+            portEXIT_CRITICAL(&dataMux);
+
+            if (softChanged) {
+                preferences.putBool("maintSoft", softCopy);
+                preferences.putString("maintSComp", softNameCopy);
+                Serial.printf("[MAINT SOFT] Synced: soft=%d comp=%s\n", softCopy ? 1 : 0, softNameCopy);
             }
         }
     }
