@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-maintenance-reminder-20261129_v9';
+const CACHE_NAME = 'smart-maintenance-reminder-20261210_v12';
 
 // Install: Pre-cache static shell & skip waiting immediately
 self.addEventListener('install', (event) => {
@@ -42,5 +42,18 @@ self.addEventListener('fetch', (event) => {
         // Fallback to cache ONLY if device is totally offline
         return caches.match(event.request);
       })
+  );
+});
+
+// Notification Click: Fokuskan / buka halaman dashboard
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsArr) => {
+      for (const client of clientsArr) {
+        if ('focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow('./index.html');
+    })
   );
 });

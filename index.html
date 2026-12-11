@@ -30,7 +30,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=20261128_v4_fixed">
+  <link rel="stylesheet" href="./css/style.css?v=20261210_v7">
 </head>
 
 <body>
@@ -74,6 +74,45 @@
          MAIN CONTENT AREA
          ====================================================================== -->
     <main class="main-content">
+
+      <!-- Banner Peringatan Wajib Ganti Komponen (Otomatis muncul saat DUE) -->
+      <div class="alert-banner-due" id="maintDueAlertBanner" style="display: none;">
+        <div class="alert-banner-due-head">
+          <div class="alert-banner-due-icon">🚨</div>
+          <div>
+            <div class="alert-banner-due-title">Peringatan Jatuh Tempo Servis!</div>
+            <div class="alert-banner-due-sub" id="maintDueAlertSub">
+              Layar OLED &amp; lampu ESP32 terkunci pada mode peringatan sampai komponen diganti.
+            </div>
+          </div>
+        </div>
+        <div class="alert-banner-due-list" id="maintDueAlertList"></div>
+      </div>
+
+      <!-- Banner Izin Notifikasi HP (Muncul jika izin notifikasi belum aktif) -->
+      <div class="alert-banner-notif-prompt" id="notifPermissionPromptBanner" style="display: none;">
+        <div class="alert-banner-notif-content">
+          <span style="font-size: 1.2rem;">🔔</span>
+          <div style="flex: 1;">
+            <div style="font-size: 0.85rem; font-weight: 800; color: #bae6fd;">Aktifkan Notifikasi HP</div>
+            <div style="font-size: 0.73rem; color: #7dd3fc;">Wajib diaktifkan agar HP menerima peringatan tiap 250 KM, saat jatuh tempo, &amp; jika device 3 hari offline.</div>
+          </div>
+          <button type="button" class="btn-notif-enable-cta" onclick="requestPhoneNotificationPermission()">Aktifkan</button>
+        </div>
+      </div>
+
+      <!-- Banner Pengingat 3+ Hari Device Tidak Terhubung -->
+      <div class="alert-banner-offline" id="offlineSyncReminderBanner" style="display: none;">
+        <div class="alert-banner-offline-content">
+          <span class="alert-banner-offline-icon">📡</span>
+          <div>
+            <div class="alert-banner-offline-title" id="offlineSyncReminderTitle">Device Lama Tidak Terhubung ke Web</div>
+            <div class="alert-banner-offline-sub" id="offlineSyncReminderSub">
+              Hubungkan ESP32 ke WiFi/hotspot agar data KM &amp; servis kendaraan tetap termonitor.
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- Section: Hero Dashboard Speedometer -->
       <section class="card-section speed-hero-card" id="sectionDashboard">
@@ -443,8 +482,18 @@
             <h3>Pengingat Perawatan Mobil</h3>
             <span class="m-count-badge" id="mActiveCountBadge">0 Komponen</span>
           </div>
-          <button type="button" class="section-view-all" id="btnViewAllMaintenance"
-            onclick="openMaintenanceManager()">Kelola Semua</button>
+          <div class="m-header-actions">
+            <button type="button" class="btn-notif-pill" id="btnPhoneNotifToggle"
+              onclick="requestPhoneNotificationPermission()" title="Aktifkan Notifikasi HP">
+              🔔 Aktifkan Notif HP
+            </button>
+            <button type="button" class="btn-notif-pill" id="btnTestPhoneNotif"
+              onclick="testPhoneNotification()" title="Tes Bunyi & Notifikasi HP" style="display: none;">
+              🧪 Tes Notif
+            </button>
+            <button type="button" class="section-view-all" id="btnViewAllMaintenance"
+              onclick="openMaintenanceManager()">Kelola Semua</button>
+          </div>
         </div>
 
         <!-- Tombol Tambah Maintenance Baru -->
@@ -689,58 +738,59 @@
             </select>
           </div>
 
-          <!-- Interval KM & Bulan Grid -->
+          <!-- Odometer Terakhir & KM Servis Selanjutnya (Langsung isi Target KM berikutnya) -->
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
             <div class="form-group">
-              <label class="form-label" for="addMaintIntervalKm">Interval Jarak (KM) <span
+              <label class="form-label" for="addMaintLastOdo">Odometer Terakhir Servis (KM) <span
                   style="color:#ef4444;">*</span></label>
-              <input type="number" id="addMaintIntervalKm" class="form-input" required min="500" step="500"
-                placeholder="10000" value="10000">
-
-              <div class="preset-row" style="justify-content: flex-start; margin-top: 0.35rem; gap: 0.3rem;">
-                <button type="button" class="btn-pre btn-add-km-pre" data-val="5000">5k</button>
-                <button type="button" class="btn-pre btn-add-km-pre active" data-val="10000">10k</button>
-                <button type="button" class="btn-pre btn-add-km-pre" data-val="20000">20k</button>
-                <button type="button" class="btn-pre btn-add-km-pre" data-val="40000">40k</button>
-              </div>
+              <input type="number" id="addMaintLastOdo" class="form-input" required min="0" step="any"
+                placeholder="Contoh: 90000" value="90000">
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="addMaintIntervalMonths">Interval Waktu (Bulan) <span
-                  style="color:#ef4444;">*</span></label>
-              <input type="number" id="addMaintIntervalMonths" class="form-input" required min="1" max="60"
-                placeholder="6" value="6">
-
+              <label class="form-label" for="addMaintNextOdo">KM Servis Selanjutnya <span
+                  style="color:#10b981;">*</span></label>
+              <input type="number" id="addMaintNextOdo" class="form-input" required min="1" step="any"
+                placeholder="Contoh: 95000" value="95000">
               <div class="preset-row" style="justify-content: flex-start; margin-top: 0.35rem; gap: 0.3rem;">
-                <button type="button" class="btn-pre btn-add-mo-pre" data-val="3">3 bln</button>
-                <button type="button" class="btn-pre btn-add-mo-pre active" data-val="6">6 bln</button>
-                <button type="button" class="btn-pre btn-add-mo-pre" data-val="12">12 bln</button>
-                <button type="button" class="btn-pre btn-add-mo-pre" data-val="24">24 bln</button>
+                <button type="button" class="btn-pre btn-add-next-pre" data-add="2000">+2rb</button>
+                <button type="button" class="btn-pre btn-add-next-pre active" data-add="5000">+5rb</button>
+                <button type="button" class="btn-pre btn-add-next-pre" data-add="10000">+10rb</button>
+                <button type="button" class="btn-pre btn-add-next-pre" data-add="20000">+20rb</button>
               </div>
             </div>
           </div>
 
-          <!-- Odometer & Tanggal Terakhir Servis -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-            <div class="form-group">
-              <label class="form-label" for="addMaintLastOdo">Odometer Terakhir Servis (KM)</label>
-              <input type="number" id="addMaintLastOdo" class="form-input" required placeholder="Contoh: 97248"
-                value="97248">
-            </div>
+          <div id="addMaintNextPreview"
+            style="font-size: 0.76rem; color: #38bdf8; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 10px; padding: 0.5rem 0.7rem;">
+            Interval jarak: 5.000 KM • Peringatan mulai: 94.000 KM (1.000 KM sebelum ganti)
+          </div>
 
+          <!-- Tanggal Terakhir Servis & Interval Waktu (Bulan) -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
             <div class="form-group">
               <label class="form-label" for="addMaintLastDate">Tanggal Servis Terakhir</label>
               <input type="date" id="addMaintLastDate" class="form-input" required>
             </div>
+
+            <div class="form-group">
+              <label class="form-label" for="addMaintIntervalMonths">Estimasi Waktu (Bulan)</label>
+              <input type="number" id="addMaintIntervalMonths" class="form-input" required min="1" max="60"
+                placeholder="6" value="6">
+              <div class="preset-row" style="justify-content: flex-start; margin-top: 0.35rem; gap: 0.3rem;">
+                <button type="button" class="btn-pre btn-add-mo-pre" data-val="3">3 bln</button>
+                <button type="button" class="btn-pre btn-add-mo-pre active" data-val="6">6 bln</button>
+                <button type="button" class="btn-pre btn-add-mo-pre" data-val="12">12 bln</button>
+              </div>
+            </div>
           </div>
 
-          <!-- Reminder Warning Threshold -->
-          <div class="form-group">
-            <label class="form-label" for="addMaintReminderKm">Peringatan Warna Kuning (Warning Threshold)</label>
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <input type="number" id="addMaintReminderKm" class="form-input" style="flex: 1;" min="100" step="100"
-                value="500">
-              <span style="font-size: 0.78rem; color: #94a3b8;">KM sebelum jatuh tempo</span>
+          <!-- Fixed Reminder Threshold Info (1000 KM / 250 KM + 1 Bulan Soft Boot Alert) -->
+          <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 10px; padding: 0.65rem 0.8rem;">
+            <div style="font-size: 0.78rem; font-weight: 800; color: #fbbf24;">⚠️ Threshold Peringatan Otomatis (Fixed)</div>
+            <div style="font-size: 0.73rem; color: #fde68a; margin-top: 2px; line-height: 1.4;">
+              • <strong>Jarak:</strong> Aktif <strong>1.000 KM sebelum ganti</strong>, notif HP tiap <strong>250 KM</strong> (1.000, 750, 500, 250, &amp; 0 KM).<br>
+              • <strong>Waktu:</strong> Soft reminder <strong>1 bulan sebelum</strong> tanggal servis (OLED tampil diam + lampu oren kedip saat alat menyala).
             </div>
           </div>
 
@@ -931,10 +981,10 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="./js/app.js?v=20261128_v4_fixed"></script>
+  <script src="./js/app.js?v=20261210_v7"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=20261128_v4_fixed').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=20261210_v7').then(reg => {
         reg.update();
       }).catch(err => console.log('[SW] Register error:', err));
       navigator.serviceWorker.addEventListener('controllerchange', () => {

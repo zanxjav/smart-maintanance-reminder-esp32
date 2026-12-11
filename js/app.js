@@ -19,8 +19,20 @@ const STORAGE_SERVICE_HISTORY  = 'vmon_service_history_v4';
 const STORAGE_SPEED_LIMIT      = 'vmon_speed_limit';
 const STORAGE_DISPLAY_MODE     = 'vmon_oled_display_mode';
 const STORAGE_RANDOM_SUB_MODE  = 'vmon_random_sub_mode';
-const STORAGE_LED_BRIGHTNESS   = 'vmon_led_brightness';
-const STORAGE_SAVED_ODO        = 'vmon_saved_odo';
+const STORAGE_LED_BRIGHTNESS      = 'vmon_led_brightness';
+const STORAGE_SAVED_ODO           = 'vmon_saved_odo';
+const STORAGE_NOTIFIED_MILESTONES = 'vmon_notified_milestones_v2';
+const STORAGE_LAST_DEVICE_SEEN    = 'vmon_last_device_seen_ms';
+const STORAGE_LAST_OFFLINE_NOTIF  = 'vmon_last_offline_notif_ms';
+
+const FIXED_WARNING_THRESHOLD_KM  = 1000;
+const FIXED_TIME_WARNING_DAYS   = 30;
+const MILESTONE_STEP_KM           = 250;
+const OFFLINE_REMINDER_DAYS       = 3;
+const OFFLINE_NOTIF_COOLDOWN_MS   = 12 * 60 * 60 * 1000;
+
+let lastMaintSyncSignature  = '';
+let initialTelemetrySig     = null;
 
 let currentRandomSubMode       = 0; // 0: Auto Loop, 1: Slide 1, 2: Slide 2, 3: Slide 3
 let currentLedBrightness       = 35; // Default: 35% (PWM ~90, anti-silau)
@@ -227,16 +239,50 @@ function openSpeedLimitModal() {
 }
 
 // 3. Modal Tambah Maintenance
-function openAddMaintenanceModal() {
-  const odoInput = document.getElementById('addMaintLastOdo');
-  const dateInput = document.getElementById('addMaintLastDate');
-  const nameInput = document.getElementById('addMaintName');
+function syncAddMaintFields(presetAddKm = null) {
+  const odoInput     = document.getElementById('addMaintLastOdo');
+  const nextOdoInput = document.getElementById('addMaintNextOdo');
+  const previewEl    = document.getElementById('addMaintNextPreview');
+  if (!odoInput || !nextOdoInput) return;
 
-  if (odoInput) odoInput.value = Math.round(currentOdo);
+  const lastOdo = Math.max(0, Number(odoInput.value) || 0);
+  if (presetAddKm !== null && !isNaN(Number(presetAddKm))) {
+    nextOdoInput.value = Math.round(lastOdo + Number(presetAddKm));
+  }
+
+  const nextOdo = Number(nextOdoInput.value) || 0;
+  const intervalKm = Math.round(nextOdo - lastOdo);
+
+  document.querySelectorAll('.btn-add-next-pre').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.add) === intervalKm);
+  });
+
+  if (previewEl) {
+    if (intervalKm <= 0) {
+      previewEl.style.color = '#fca5a5';
+      previewEl.textContent = '⚠️ KM Servis Selanjutnya harus lebih besar dari Odometer Terakhir Servis!';
+    } else {
+      const warnStart = Math.max(lastOdo, nextOdo - FIXED_WARNING_THRESHOLD_KM);
+      previewEl.style.color = '#38bdf8';
+      previewEl.textContent = `Interval jarak: ${formatNumber(intervalKm)} KM • Peringatan mulai: ${formatNumber(warnStart)} KM (1.000 KM sebelum ganti)`;
+    }
+  }
+}
+
+function openAddMaintenanceModal() {
+  const odoInput     = document.getElementById('addMaintLastOdo');
+  const nextOdoInput = document.getElementById('addMaintNextOdo');
+  const dateInput    = document.getElementById('addMaintLastDate');
+  const nameInput    = document.getElementById('addMaintName');
+
+  const roundedOdo = Math.round(currentOdo);
+  if (odoInput) odoInput.value = roundedOdo;
+  if (nextOdoInput) nextOdoInput.value = roundedOdo + 5000;
   if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
   if (nameInput) nameInput.value = '';
 
   document.querySelectorAll('.chip-preset-item').forEach(c => c.classList.remove('active'));
+  syncAddMaintFields(5000);
   openModalById('modalAddMaintenance');
 }
 
@@ -738,10 +784,13 @@ function updateAnalogNeedle(speed, limit) {
 // ==========================================================================
 // RENDER MAINTENANCE CARDS (DASHBOARD & MANAGER)
 // ==========================================================================
-function renderMaintenanceReminders() {
+function renderMaintenanceReminders(forceFirebaseSync = false) {
   const odo = currentOdo;
   let dueCount = 0;
   let warningCount = 0;
+
+  const todayMidnight = new Date();
+  todayMidnight.setHours(0, 0, 0, 0);
 
   const cards = maintenanceItems.map(item => {
     const catInfo = getCategoryInfo(item.category);
@@ -749,7 +798,18 @@ function renderMaintenanceReminders() {
     const intervalKm = Number(item.intervalKm) || 10000;
     const nextServiceOdo = lastOdo + intervalKm;
     const nextServiceDate = addMonthsToDate(item.lastServiceDate, item.intervalMonths);
-    
+
+    let daysLeft = 9999;
+    if (nextServiceDate) {
+      const parts = nextServiceDate.split('-').map(Number);
+      if (parts.length === 3 && parts[0] > 0) {
+        const nextDt = new Date(parts[0], parts[1] - 1, parts[2]);
+        nextDt.setHours(0, 0, 0, 0);
+        daysLeft = Math.ceil((nextDt.getTime() - todayMidnight.getTime()) / 86400000);
+      }
+    }
+    const isTimeSoftWarning = (daysLeft <= FIXED_TIME_WARNING_DAYS);
+
     const kmCovered = Math.max(0, odo - lastOdo);
     const kmLeft = Math.max(0, nextServiceOdo - odo);
     const progressPercent = Math.max(0, Math.min(100, Math.round((kmCovered / intervalKm) * 100)));
@@ -758,7 +818,7 @@ function renderMaintenanceReminders() {
     if (odo >= nextServiceOdo) {
       status = 'DUE';
       dueCount++;
-    } else if (kmLeft <= (item.reminderKm || 500)) {
+    } else if (kmLeft <= FIXED_WARNING_THRESHOLD_KM || isTimeSoftWarning) {
       status = 'WARNING';
       warningCount++;
     }
@@ -770,11 +830,18 @@ function renderMaintenanceReminders() {
       iconSvg: catInfo.iconSvg,
       nextServiceOdo,
       nextServiceDate,
+      daysLeft,
+      isTimeSoftWarning,
+      kmCovered,
       kmLeft,
       progressPercent,
       status
     };
   });
+
+  renderDueAlertBanner(cards);
+  evaluateMaintenanceNotifications(cards);
+  syncMaintenanceAlertToFirebase(cards, forceFirebaseSync);
 
   // 1. Vehicle status badge di Metric Box
   const statusBadge = document.getElementById('valVehicleStatus');
@@ -827,11 +894,20 @@ function renderMaintenanceReminders() {
       dashContainer.innerHTML = cards.map(item => {
         const pct = item.progressPercent;
         const statusClass = item.status.toLowerCase();
-        const statusLabel = item.status === 'DUE' ? 'Jatuh Tempo' : (item.status === 'WARNING' ? 'Mendekati' : 'Aman');
+        const isOnlyTimeWarn = item.status === 'WARNING' && item.isTimeSoftWarning && item.kmLeft > FIXED_WARNING_THRESHOLD_KM;
+        const statusLabel = item.status === 'DUE' ? 'Jatuh Tempo' : (isOnlyTimeWarn ? 'Soft (<1 Bln)' : (item.status === 'WARNING' ? 'Mendekati' : 'Aman'));
 
         let barColor = '#10b981';
         if (item.status === 'DUE') barColor = '#ef4444';
         else if (item.status === 'WARNING') barColor = '#f59e0b';
+
+        let remText = '⚠️ Jatuh tempo servis!';
+        if (item.status !== 'DUE') {
+          remText = `${formatNumber(item.kmLeft)} km lagi (Target ${formatNumber(item.nextServiceOdo)} km)`;
+          if (item.isTimeSoftWarning) {
+            remText += item.daysLeft > 0 ? ` • ⏳ ${item.daysLeft} hari lagi` : ' • ⏳ Jadwal bulan tiba';
+          }
+        }
 
         return `
           <div class="m-row-item" data-id="${item.id}" onclick="openServiceModal('${item.id}')">
@@ -858,11 +934,17 @@ function renderMaintenanceReminders() {
 
             <div class="m-card-bottom">
               <div class="m-progress-labels">
-                <span class="m-remaining-text">${item.kmLeft > 0 ? `${formatNumber(item.kmLeft)} km lagi` : '⚠️ Jatuh tempo servis!'}</span>
+                <span class="m-remaining-text">${remText}</span>
                 <span class="m-status-tag ${statusClass}">${statusLabel}</span>
               </div>
               <div class="m-bar-track">
                 <div class="m-bar-fill" style="width: ${pct}%; background: ${barColor};"></div>
+              </div>
+              <div class="m-card-actions-inline">
+                <button type="button" class="btn-sudah-diganti-sm"
+                  onclick="event.stopPropagation(); markComponentReplaced('${item.id}');">
+                  ✓ Sudah Diganti
+                </button>
               </div>
             </div>
           </div>
@@ -935,6 +1017,7 @@ function renderMaintenanceReminders() {
             </div>
 
             <div style="display: flex; gap: 0.45rem; justify-content: flex-end; align-items: center; padding-top: 0.45rem; border-top: 1px solid rgba(255,255,255,0.06); flex-wrap: wrap;">
+              <button type="button" class="btn-sudah-diganti" onclick="markComponentReplaced('${item.id}');" style="padding: 0.35rem 0.78rem; font-size: 0.75rem; border-radius: 8px;">✓ Sudah Diganti</button>
               <button type="button" class="btn-sec" onclick="openEditIntervalModal('${item.id}');" style="padding: 0.35rem 0.7rem; font-size: 0.75rem; border-radius: 8px;">⚙️ Ubah Interval</button>
               <button type="button" class="btn-pri" onclick="openServiceModal('${item.id}');" style="padding: 0.35rem 0.8rem; font-size: 0.75rem; border-radius: 8px;">+ Catat Servis</button>
               <button type="button" class="btn-del-item" onclick="openDeleteConfirmModal('${item.id}', '${item.name.replace(/'/g, "\\'")}');" title="Hapus Komponen" aria-label="Hapus Komponen">
@@ -950,17 +1033,369 @@ function renderMaintenanceReminders() {
 }
 
 // ==========================================================================
+// BANNER DUE, SYNC ESP32 & NOTIFIKASI HP (250 KM + OFFLINE 3 HARI)
+// ==========================================================================
+function renderDueAlertBanner(cards) {
+  const banner = document.getElementById('maintDueAlertBanner');
+  const listEl = document.getElementById('maintDueAlertList');
+  if (!banner || !listEl) return;
+
+  const dueCards = cards.filter(c => c.status === 'DUE');
+  if (dueCards.length === 0) {
+    banner.style.display = 'none';
+    listEl.innerHTML = '';
+    return;
+  }
+
+  banner.style.display = 'flex';
+  listEl.innerHTML = dueCards.map(item => `
+    <div class="alert-due-item-row">
+      <div class="alert-due-item-meta">
+        <span class="alert-due-item-name">⚠️ Ganti ${item.name}</span>
+        <span class="alert-due-item-desc">Target: ${formatNumber(item.nextServiceOdo)} KM • ODO sekarang: ${formatNumber(Math.round(currentOdo))} KM</span>
+      </div>
+      <button type="button" class="btn-sudah-diganti" onclick="markComponentReplaced('${item.id}')">
+        ✓ Sudah Diganti
+      </button>
+    </div>
+  `).join('');
+}
+
+function syncMaintenanceAlertToFirebase(cards, force = false) {
+  const dueCards = cards.filter(c => c.status === 'DUE');
+  const softCards = cards.filter(c => c.status !== 'DUE' && c.isTimeSoftWarning);
+  const sortedUpcoming = [...cards].sort((a, b) => a.nextServiceOdo - b.nextServiceOdo);
+  const nextTarget = dueCards.length > 0 ? dueCards[0] : sortedUpcoming[0];
+
+  const maintDue = dueCards.length > 0;
+  let maintComp = '';
+  if (dueCards.length === 1) {
+    maintComp = dueCards[0].name.slice(0, 30);
+  } else if (dueCards.length > 1) {
+    const suffix = ` (+${dueCards.length - 1})`;
+    maintComp = dueCards[0].name.slice(0, Math.max(8, 30 - suffix.length)) + suffix;
+  }
+
+  const maintSoft = softCards.length > 0;
+  let maintSoftComp = '';
+  if (softCards.length === 1) {
+    maintSoftComp = softCards[0].name.slice(0, 30);
+  } else if (softCards.length > 1) {
+    const suffix = ` (+${softCards.length - 1})`;
+    maintSoftComp = softCards[0].name.slice(0, Math.max(8, 30 - suffix.length)) + suffix;
+  }
+
+  const maintNextOdo  = nextTarget ? Math.round(nextTarget.nextServiceOdo) : 0;
+  const maintNextName = nextTarget ? nextTarget.name.slice(0, 30) : '';
+
+  const sig = `${maintDue}|${maintComp}|${maintSoft}|${maintSoftComp}|${maintNextOdo}|${maintNextName}`;
+  if (!force && sig === lastMaintSyncSignature) return;
+  lastMaintSyncSignature = sig;
+
+  fetch(`${FIREBASE_DB_URL}/settings.json`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      maintDue,
+      maintComp,
+      maintSoft,
+      maintSoftComp,
+      maintNextOdo,
+      maintNextName
+    })
+  }).catch(() => {});
+}
+
+function updateNotificationButtonUI() {
+  const btn = document.getElementById('btnPhoneNotifToggle');
+  const testBtn = document.getElementById('btnTestPhoneNotif');
+  const promptBanner = document.getElementById('notifPermissionPromptBanner');
+
+  if (!('Notification' in window)) {
+    if (btn) {
+      btn.textContent = '🔔 Notif In-App';
+      btn.classList.remove('granted');
+    }
+    if (testBtn) testBtn.style.display = 'inline-flex';
+    if (promptBanner) promptBanner.style.display = 'none';
+    return;
+  }
+
+  if (Notification.permission === 'granted') {
+    if (btn) {
+      btn.textContent = '🔔 Notif HP: Aktif';
+      btn.classList.add('granted');
+    }
+    if (testBtn) testBtn.style.display = 'inline-flex';
+    if (promptBanner) promptBanner.style.display = 'none';
+  } else if (Notification.permission === 'denied') {
+    if (btn) {
+      btn.textContent = '🔕 Notif Diblokir';
+      btn.classList.remove('granted');
+    }
+    if (testBtn) testBtn.style.display = 'none';
+    if (promptBanner) promptBanner.style.display = 'none';
+  } else {
+    if (btn) {
+      btn.textContent = '🔔 Aktifkan Notif HP';
+      btn.classList.remove('granted');
+    }
+    if (testBtn) testBtn.style.display = 'none';
+    if (promptBanner) promptBanner.style.display = 'block';
+  }
+}
+
+function playMaintAlertBeep() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    [0, 0.22].forEach(delay => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.18, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + 0.17);
+    });
+  } catch (e) {}
+}
+
+function sendPhoneNotification(title, body, tag = 'vmon-alert') {
+  try {
+    if (navigator.vibrate) navigator.vibrate([250, 100, 250]);
+  } catch (e) {}
+
+  if (tag.includes('due') || tag.includes('test')) {
+    playMaintAlertBeep();
+  }
+
+  showToast(`${title} — ${body}`, tag.includes('due') ? 'warning' : 'info');
+
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+  const opts = {
+    body,
+    icon: './assets/icons/icon.svg?v=smart2026',
+    badge: './assets/icons/icon.svg?v=smart2026',
+    tag,
+    renotify: true,
+    requireInteraction: tag.includes('due'),
+    vibrate: [250, 100, 250]
+  };
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistration()
+      .then(reg => {
+        if (reg && reg.showNotification) {
+          return reg.showNotification(title, opts);
+        }
+        return navigator.serviceWorker.ready.then(r => r.showNotification(title, opts));
+      })
+      .catch(() => {
+        try { new Notification(title, opts); } catch (e) {}
+      });
+  } else {
+    try { new Notification(title, opts); } catch (e) {}
+  }
+}
+
+function testPhoneNotification() {
+  sendPhoneNotification(
+    '🔔 Tes Notifikasi HP Berhasil!',
+    'Peringatan 250 KM, jatuh tempo komponen, & reminder offline 3 hari siap dikirim ke HP Anda.',
+    'vmon-test-' + Date.now()
+  );
+}
+
+function requestPhoneNotificationPermission() {
+  if (!('Notification' in window)) {
+    showToast('Browser ini belum mendukung Notification API. Pengingat tetap tampil di aplikasi.', 'warning');
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    showToast('Izin notifikasi diblokir browser. Aktifkan lewat Pengaturan Situs di browser HP Anda.', 'warning');
+    updateNotificationButtonUI();
+    return;
+  }
+  Notification.requestPermission().then(perm => {
+    updateNotificationButtonUI();
+    if (perm === 'granted') {
+      sendPhoneNotification(
+        'Notifikasi HP Aktif ✅',
+        'HP akan mendapat notif pada sisa 1.000, 750, 500, 250 KM, saat jatuh tempo, & reminder 3 hari offline.',
+        'vmon-notif-enabled'
+      );
+      renderMaintenanceReminders();
+    } else {
+      showToast('Izin notifikasi HP belum diberikan.', 'info');
+    }
+  }).catch(() => {});
+}
+
+function loadMilestoneMap() {
+  try {
+    const raw = localStorage.getItem(STORAGE_NOTIFIED_MILESTONES);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveMilestoneMap(map) {
+  try {
+    localStorage.setItem(STORAGE_NOTIFIED_MILESTONES, JSON.stringify(map));
+  } catch (e) {}
+}
+
+function resetNotificationRecordForItem(id) {
+  const map = loadMilestoneMap();
+  if (map[id]) {
+    delete map[id];
+    saveMilestoneMap(map);
+  }
+}
+
+function evaluateMaintenanceNotifications(cards) {
+  if (!cards || cards.length === 0 || currentOdo <= 0) return;
+
+  const map = loadMilestoneMap();
+  let dirty = false;
+
+  cards.forEach(item => {
+    const lastOdo = Number(item.lastServiceOdo) || 0;
+    const nextOdo = Number(item.nextServiceOdo) || 0;
+    const rec = map[item.id];
+
+    if (!rec || rec.lastOdo !== lastOdo || rec.nextOdo !== nextOdo) {
+      map[item.id] = {
+        lastOdo,
+        nextOdo,
+        lastWarnStage: 9999,
+        timeWarnStage: 9999,
+        dueNotified: false
+      };
+      dirty = true;
+    }
+
+    const cur = map[item.id];
+    if (cur.timeWarnStage === undefined) cur.timeWarnStage = 9999;
+    const kmLeft = Math.max(0, nextOdo - currentOdo);
+
+    if (item.status === 'DUE') {
+      if (!cur.dueNotified) {
+        sendPhoneNotification(
+          `🚨 WAJIB GANTI: ${item.name}!`,
+          `Sudah jatuh tempo (target ${formatNumber(nextOdo)} KM, ODO sekarang ${formatNumber(Math.round(currentOdo))} KM). Segera ganti & klik "Sudah Diganti" di web!`,
+          `vmon-due-${item.id}`
+        );
+        cur.dueNotified = true;
+        cur.lastWarnStage = 0;
+        dirty = true;
+      }
+    } else {
+      if (kmLeft <= FIXED_WARNING_THRESHOLD_KM) {
+        // Threshold tetap 1.000 KM sebelum jatuh tempo, notif tiap 250 KM: 1000 -> 750 -> 500 -> 250
+        const stageKm = Math.min(FIXED_WARNING_THRESHOLD_KM, Math.ceil(kmLeft / MILESTONE_STEP_KM) * MILESTONE_STEP_KM);
+        if (stageKm > 0 && stageKm < cur.lastWarnStage) {
+          sendPhoneNotification(
+            `⚠️ Segera Ganti ${item.name} (Sisa ${formatNumber(Math.round(kmLeft))} KM)`,
+            `Peringatan tahap ${formatNumber(stageKm)} KM — target ganti di ${formatNumber(nextOdo)} KM (ODO saat ini ${formatNumber(Math.round(currentOdo))} KM).`,
+            `vmon-warn-${item.id}-${stageKm}`
+          );
+          cur.lastWarnStage = stageKm;
+          dirty = true;
+        }
+      }
+      if (item.isTimeSoftWarning) {
+        const timeStage = item.daysLeft <= 0 ? 0 : (item.daysLeft <= 1 ? 1 : (item.daysLeft <= 7 ? 7 : (item.daysLeft <= 14 ? 14 : 30)));
+        if (timeStage < cur.timeWarnStage) {
+          sendPhoneNotification(
+            `📅 Soft Reminder ${item.name} (${item.daysLeft > 0 ? `Sisa ${item.daysLeft} Hari` : 'Jadwal Bulan Tiba'})`,
+            `Mendekati jadwal servis (${formatDisplayDate(item.nextServiceDate)}). Saat alat menyala, OLED akan menampilkan pengingat untuk ganti ${item.name}.`,
+            `vmon-time-${item.id}-${timeStage}`
+          );
+          cur.timeWarnStage = timeStage;
+          dirty = true;
+        }
+      }
+    }
+  });
+
+  if (dirty) saveMilestoneMap(map);
+}
+
+function recordDeviceOnlineSeen(epochSec = null) {
+  const now = Date.now();
+  let seenMs = now;
+  if (epochSec && Number(epochSec) > 1700000000) {
+    seenMs = Number(epochSec) * 1000;
+  }
+  try {
+    const prev = Number(localStorage.getItem(STORAGE_LAST_DEVICE_SEEN)) || 0;
+    if (seenMs >= prev) {
+      localStorage.setItem(STORAGE_LAST_DEVICE_SEEN, seenMs.toString());
+    }
+  } catch (e) {}
+  checkDeviceOfflineReminder();
+}
+
+function checkDeviceOfflineReminder() {
+  const banner = document.getElementById('offlineSyncReminderBanner');
+  const titleEl = document.getElementById('offlineSyncReminderTitle');
+  const subEl = document.getElementById('offlineSyncReminderSub');
+
+  let lastSeenMs = 0;
+  try {
+    lastSeenMs = Number(localStorage.getItem(STORAGE_LAST_DEVICE_SEEN)) || 0;
+  } catch (e) {}
+
+  if (!lastSeenMs) {
+    // Seed waktu awal saat pertama kali web dibuka agar hitungan 3 hari dimulai akurat
+    try { localStorage.setItem(STORAGE_LAST_DEVICE_SEEN, Date.now().toString()); } catch (e) {}
+    if (banner) banner.style.display = 'none';
+    return;
+  }
+
+  const elapsedMs = Date.now() - lastSeenMs;
+  const thresholdMs = OFFLINE_REMINDER_DAYS * 24 * 60 * 60 * 1000;
+
+  if (elapsedMs >= thresholdMs) {
+    const days = Math.floor(elapsedMs / (24 * 60 * 60 * 1000));
+    if (banner) banner.style.display = 'block';
+    if (titleEl) titleEl.textContent = `Device Sudah ${days} Hari Tidak Terhubung ke Web`;
+    if (subEl) subEl.textContent = `Terakhir terpantau ${days} hari lalu. Hubungkan ESP32 ke WiFi/hotspot agar data KM & jadwal servis bisa termonitor.`;
+
+    let lastNotifMs = 0;
+    try { lastNotifMs = Number(localStorage.getItem(STORAGE_LAST_OFFLINE_NOTIF)) || 0; } catch (e) {}
+    if (Date.now() - lastNotifMs >= OFFLINE_NOTIF_COOLDOWN_MS) {
+      try { localStorage.setItem(STORAGE_LAST_OFFLINE_NOTIF, Date.now().toString()); } catch (e) {}
+      sendPhoneNotification(
+        `📡 Device ${days} Hari Belum Terhubung!`,
+        `Alat ESP32 sudah ${days} hari tidak terhubung ke web. Hubungkan device ke jaringan agar data kendaraan bisa kemonitor.`,
+        'vmon-offline-3days'
+      );
+    }
+  } else {
+    if (banner) banner.style.display = 'none';
+  }
+}
+
+// ==========================================================================
 // FORM SUBMIT HANDLERS
 // ==========================================================================
 function handleAddMaintenanceSubmit(e) {
   if (e) e.preventDefault();
   const nameInput     = document.getElementById('addMaintName');
   const catSelect     = document.getElementById('addMaintCategory');
-  const kmInput       = document.getElementById('addMaintIntervalKm');
   const moInput       = document.getElementById('addMaintIntervalMonths');
   const odoInput      = document.getElementById('addMaintLastOdo');
+  const nextOdoInput  = document.getElementById('addMaintNextOdo');
   const dateInput     = document.getElementById('addMaintLastDate');
-  const reminderInput = document.getElementById('addMaintReminderKm');
 
   const name = nameInput ? nameInput.value.trim() : '';
   if (!name) {
@@ -969,15 +1404,34 @@ function handleAddMaintenanceSubmit(e) {
   }
 
   const category       = catSelect ? catSelect.value : 'general';
-  const intervalKm     = Number(kmInput?.value) || 10000;
+  const rawLastOdo     = Number(odoInput?.value);
+  const lastServiceOdo = Number.isFinite(rawLastOdo) ? Math.max(0, rawLastOdo) : Math.round(currentOdo);
+  const rawNextOdo     = Number(nextOdoInput?.value);
+
+  if (!Number.isFinite(rawNextOdo) || rawNextOdo <= lastServiceOdo) {
+    showToast('KM Servis Selanjutnya harus lebih besar dari Odometer Terakhir Servis!', 'warning');
+    return;
+  }
+
+  const intervalKm     = Math.round(rawNextOdo - lastServiceOdo);
   const intervalMonths = Number(moInput?.value) || 6;
-  const lastServiceOdo = Number(odoInput?.value) || currentOdo;
   const lastServiceDate = dateInput?.value || new Date().toISOString().split('T')[0];
-  const reminderKm     = Number(reminderInput?.value) || 500;
+  const reminderKm     = FIXED_WARNING_THRESHOLD_KM;
+  const id             = 'maint_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+
+  // Minta izin notifikasi HP secara otomatis jika user belum pernah mengizinkan
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().then(perm => {
+      updateNotificationButtonUI();
+      if (perm === 'granted') {
+        resetNotificationRecordForItem(id);
+        renderMaintenanceReminders();
+      }
+    }).catch(() => {});
+  }
 
   closeAllModals();
 
-  const id = 'maint_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
   maintenanceItems.push({
     id,
     name,
@@ -991,9 +1445,9 @@ function handleAddMaintenanceSubmit(e) {
 
   saveMaintenanceItems();
   populateServiceModalDropdown();
-  renderMaintenanceReminders();
+  renderMaintenanceReminders(true);
 
-  showToast(`Komponen "${name}" berhasil ditambahkan!`, 'success');
+  showToast(`Komponen "${name}" disimpan (Next servis: ${formatNumber(rawNextOdo)} KM)!`, 'success');
 }
 
 function handleEditIntervalSubmit(e) {
@@ -1010,7 +1464,7 @@ function handleEditIntervalSubmit(e) {
 
   closeAllModals();
   saveMaintenanceItems();
-  renderMaintenanceReminders();
+  renderMaintenanceReminders(true);
 
   showToast(`Interval "${item.name}" berhasil diubah ke ${formatNumber(item.intervalKm)} KM!`, 'success');
 }
@@ -1023,15 +1477,44 @@ function handleConfirmDelete() {
   let name = 'Komponen';
   if (idx !== -1) {
     name = maintenanceItems[idx].name;
+    resetNotificationRecordForItem(id);
     maintenanceItems.splice(idx, 1);
     saveMaintenanceItems();
   }
 
   closeAllModals();
   populateServiceModalDropdown();
-  renderMaintenanceReminders();
+  renderMaintenanceReminders(true);
 
   showToast(`"${name}" telah dihapus dari pemantauan.`, 'info');
+}
+
+function markComponentReplaced(id) {
+  const item = maintenanceItems.find(i => i.id === id);
+  if (!item) return;
+
+  const today = new Date().toISOString().split('T')[0];
+  const odoNow = Math.round(currentOdo);
+
+  item.lastServiceOdo  = odoNow;
+  item.lastServiceDate = today;
+  saveMaintenanceItems();
+  resetNotificationRecordForItem(item.id);
+
+  serviceHistory.unshift({
+    id: 'log_' + Date.now(),
+    itemId: item.id,
+    name: item.name,
+    odo: odoNow,
+    date: today,
+    notes: 'Sudah Diganti (Konfirmasi 1-Klik)',
+    timestamp: new Date().toISOString()
+  });
+  saveServiceHistory();
+
+  renderMaintenanceReminders(true);
+  populateServiceModalDropdown();
+  showToast(`✓ "${item.name}" sudah diganti di ${formatNumber(odoNow)} KM! Peringatan OLED & LED kembali normal.`, 'success');
 }
 
 function handleServiceFormSubmit(e) {
@@ -1048,16 +1531,17 @@ function handleServiceFormSubmit(e) {
 
   const item = maintenanceItems.find(i => i.id === id);
   if (item) {
-    item.lastServiceOdo  = Number(odo) || currentOdo;
+    item.lastServiceOdo  = Number(odo) || Math.round(currentOdo);
     item.lastServiceDate = date || new Date().toISOString().split('T')[0];
     saveMaintenanceItems();
+    resetNotificationRecordForItem(item.id);
   }
 
   serviceHistory.unshift({
     id: 'log_' + Date.now(),
     itemId: id,
     name: item ? item.name : 'Servis Kendaraan',
-    odo: Number(odo) || currentOdo,
+    odo: Number(odo) || Math.round(currentOdo),
     date: date || new Date().toISOString().split('T')[0],
     notes: notes || '',
     timestamp: new Date().toISOString()
@@ -1065,17 +1549,28 @@ function handleServiceFormSubmit(e) {
   saveServiceHistory();
 
   closeAllModals();
-  renderMaintenanceReminders();
+  renderMaintenanceReminders(true);
   showToast('✓ Catatan servis berhasil disimpan!', 'success');
 }
 
 // ==========================================================================
 // TELEMETRI STREAMING & OFFLINE ENGINE (SSE FIREBASE)
 // ==========================================================================
-function handleIncomingTelemetry(data) {
+function handleIncomingTelemetry(data, isLiveSse = false) {
   if (!data) return;
+
+  const sig = `${data.odo}|${data.trip}|${data.lastUpdate}|${data.rawSpeed}|${data.lastEpoch}`;
+  if (data.lastEpoch && Number(data.lastEpoch) > 1700000000) {
+    recordDeviceOnlineSeen(Number(data.lastEpoch));
+  } else if (isLiveSse && initialTelemetrySig !== null && sig !== initialTelemetrySig) {
+    recordDeviceOnlineSeen(null);
+  }
+  if (initialTelemetrySig === null) {
+    initialTelemetrySig = sig;
+  }
+
   lastDataTime = Date.now();
-  if (!isConnected) {
+  if (!isConnected && (isLiveSse || (data.lastEpoch && (Date.now() - Number(data.lastEpoch) * 1000) < 15000))) {
     isConnected = true;
     updateConnectionBadge(true);
   }
@@ -1212,15 +1707,16 @@ function initTelemetry() {
     eventSource.addEventListener('put', (e) => {
       try {
         const payload = JSON.parse(e.data);
-        if (payload && payload.data) handleIncomingTelemetry(payload.data);
-        else if (payload) handleIncomingTelemetry(payload);
+        const isPathRoot = !payload || !payload.path || payload.path === '/';
+        const d = (payload && payload.data) ? payload.data : payload;
+        if (d) handleIncomingTelemetry(d, !isPathRoot);
       } catch (err) {}
     });
     eventSource.addEventListener('patch', (e) => {
       try {
         const payload = JSON.parse(e.data);
-        if (payload && payload.data) handleIncomingTelemetry(payload.data);
-        else if (payload) handleIncomingTelemetry(payload);
+        const d = (payload && payload.data) ? payload.data : payload;
+        if (d) handleIncomingTelemetry(d, true);
       } catch (err) {}
     });
     eventSource.onerror = () => {
@@ -1297,6 +1793,10 @@ window.handleAddMaintenanceSubmit  = handleAddMaintenanceSubmit;
 window.handleEditIntervalSubmit    = handleEditIntervalSubmit;
 window.handleServiceFormSubmit     = handleServiceFormSubmit;
 window.handleConfirmDelete         = handleConfirmDelete;
+window.markComponentReplaced       = markComponentReplaced;
+window.requestPhoneNotificationPermission = requestPhoneNotificationPermission;
+window.testPhoneNotification       = testPhoneNotification;
+window.syncAddMaintFields          = syncAddMaintFields;
 
 // ==========================================================================
 // INISIALISASI APLIKASI
@@ -1319,12 +1819,19 @@ function initApp() {
   } catch (e) {}
 
   initClock();
+  updateNotificationButtonUI();
+  checkDeviceOfflineReminder();
+  setInterval(checkDeviceOfflineReminder, 30 * 60 * 1000);
   updateLedBrightnessUI(currentLedBrightness);
   updateRedlineArc(currentSpeedLimit);
   updateAnalogNeedle(0, currentSpeedLimit);
-  renderMaintenanceReminders();
+  renderMaintenanceReminders(true);
   populateServiceModalDropdown();
   initTelemetry();
+
+  // Sinkronisasi input KM Servis Selanjutnya & Odometer Terakhir di modal Tambah
+  document.getElementById('addMaintLastOdo')?.addEventListener('input', () => syncAddMaintFields(null));
+  document.getElementById('addMaintNextOdo')?.addEventListener('input', () => syncAddMaintFields(null));
 
   // Preset chip 1-klik untuk tambah maintenance
   document.getElementById('addPresetChipsList')?.addEventListener('click', (e) => {
@@ -1335,27 +1842,25 @@ function initApp() {
 
     const nameInput = document.getElementById('addMaintName');
     const catSelect = document.getElementById('addMaintCategory');
-    const kmInput   = document.getElementById('addMaintIntervalKm');
     const moInput   = document.getElementById('addMaintIntervalMonths');
 
     if (nameInput && chip.dataset.name) nameInput.value = chip.dataset.name;
     if (catSelect && chip.dataset.cat)  catSelect.value = chip.dataset.cat;
-    if (kmInput && chip.dataset.km) {
-      kmInput.value = chip.dataset.km;
-      document.querySelectorAll('.btn-add-km-pre').forEach(b => b.classList.toggle('active', b.dataset.val === chip.dataset.km));
-    }
     if (moInput && chip.dataset.mo) {
       moInput.value = chip.dataset.mo;
       document.querySelectorAll('.btn-add-mo-pre').forEach(b => b.classList.toggle('active', b.dataset.val === chip.dataset.mo));
     }
+    if (chip.dataset.km) {
+      syncAddMaintFields(Number(chip.dataset.km));
+    } else {
+      syncAddMaintFields(null);
+    }
   });
 
-  // Preset KM button di form tambah maintenance
-  document.querySelectorAll('.btn-add-km-pre').forEach(btn => {
+  // Preset tambah KM Servis Selanjutnya (+2rb, +5rb, +10rb, +20rb)
+  document.querySelectorAll('.btn-add-next-pre').forEach(btn => {
     btn.addEventListener('click', () => {
-      const kmInput = document.getElementById('addMaintIntervalKm');
-      if (kmInput) kmInput.value = btn.dataset.val;
-      document.querySelectorAll('.btn-add-km-pre').forEach(b => b.classList.toggle('active', b === btn));
+      syncAddMaintFields(Number(btn.dataset.add));
     });
   });
 
