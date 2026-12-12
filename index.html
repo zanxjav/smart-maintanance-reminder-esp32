@@ -20,9 +20,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Smart Maintenance Reminder">
   <meta name="application-name" content="Smart Maintenance Reminder">
-  <link rel="manifest" href="./manifest.json?v=smart2026">
-  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg?v=smart2026">
-  <link rel="apple-touch-icon" href="./assets/icons/icon.svg?v=smart2026">
+  <link rel="manifest" href="./manifest.json?v=20261212_logo">
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg?v=20261212_logo">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=20261212_logo">
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png?v=20261212_logo">
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,7 +31,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=20261210_v7">
+  <link rel="stylesheet" href="./css/style.css?v=20261212_logo">
 </head>
 
 <body>
@@ -44,11 +45,11 @@
     <header class="top-nav">
       <div class="nav-left">
         <div class="brand-logo-box">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="5" width="20" height="14" rx="3" />
-            <circle cx="7" cy="12" r="2" />
-            <path d="M13 12h5" />
+          <svg width="24" height="24" viewBox="0 0 512 512" fill="none">
+            <rect x="64" y="136" width="384" height="240" rx="54" fill="none" stroke="#ffffff" stroke-width="34"/>
+            <rect x="118" y="206" width="134" height="30" rx="15" fill="#ffffff"/>
+            <rect x="118" y="276" width="134" height="30" rx="15" fill="#ffffff"/>
+            <rect x="292" y="192" width="106" height="128" rx="28" fill="none" stroke="#ffffff" stroke-width="32"/>
           </svg>
         </div>
         <div>
@@ -981,10 +982,10 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="./js/app.js?v=20261210_v7"></script>
+  <script src="./js/app.js?v=20261212_logo"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=20261210_v7').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=20261212_logo').then(reg => {
         reg.update();
       }).catch(err => console.log('[SW] Register error:', err));
       navigator.serviceWorker.addEventListener('controllerchange', () => {

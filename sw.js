@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-maintenance-reminder-20261210_v12';
+const CACHE_NAME = 'smart-maintenance-reminder-20261212_v13';
 
 // Install: Pre-cache static shell & skip waiting immediately
 self.addEventListener('install', (event) => {

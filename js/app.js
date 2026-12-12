@@ -1180,8 +1180,8 @@ function sendPhoneNotification(title, body, tag = 'vmon-alert') {
 
   const opts = {
     body,
-    icon: './assets/icons/icon.svg?v=smart2026',
-    badge: './assets/icons/icon.svg?v=smart2026',
+    icon: './assets/icons/icon-192.png?v=20261212_logo',
+    badge: './assets/icons/icon-192.png?v=20261212_logo',
     tag,
     renotify: true,
     requireInteraction: tag.includes('due'),
