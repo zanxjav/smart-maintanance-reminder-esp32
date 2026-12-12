@@ -20,10 +20,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Smart Maintenance Reminder">
   <meta name="application-name" content="Smart Maintenance Reminder">
-  <link rel="manifest" href="./manifest.json?v=20261212_logo">
-  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg?v=20261212_logo">
-  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=20261212_logo">
-  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png?v=20261212_logo">
+  <link rel="manifest" href="./manifest.json?v=20261212_v2">
+  <link rel="shortcut icon" href="./favicon.ico?v=20261212_v2">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/app-logo-192.png?v=20261212_v2">
+  <link rel="icon" type="image/png" sizes="512x512" href="./assets/icons/app-logo-512.png?v=20261212_v2">
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/app-logo.svg?v=20261212_v2">
+  <link rel="apple-touch-icon" href="./assets/icons/app-logo-192.png?v=20261212_v2">
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -982,10 +984,10 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="./js/app.js?v=20261212_logo"></script>
+  <script src="./js/app.js?v=20261212_v2"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=20261212_logo').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=20261212_v2').then(reg => {
         reg.update();
       }).catch(err => console.log('[SW] Register error:', err));
       navigator.serviceWorker.addEventListener('controllerchange', () => {

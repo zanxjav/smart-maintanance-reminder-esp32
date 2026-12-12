@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Cobalt Blue Squircle Tile -->
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="#016ed3"/>
+
+  <!-- Outer Device Frame -->
+  <rect x="96" y="162" width="320" height="188" rx="44" fill="none" stroke="#ffffff" stroke-width="26"/>
+
+  <!-- Left Dual LED Bars -->
+  <rect x="140" y="218" width="112" height="24" rx="12" fill="#ffffff"/>
+  <rect x="140" y="270" width="112" height="24" rx="12" fill="#ffffff"/>
+
+  <!-- Right OLED Display Outline -->
+  <rect x="284" y="206" width="88" height="100" rx="22" fill="none" stroke="#ffffff" stroke-width="24"/>
+</svg>

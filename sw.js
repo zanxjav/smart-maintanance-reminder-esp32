@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-maintenance-reminder-20261212_v13';
+const CACHE_NAME = 'smart-maintenance-reminder-20261212_v14';
 
 // Install: Pre-cache static shell & skip waiting immediately
 self.addEventListener('install', (event) => {
@@ -28,9 +28,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-First: Always try network first to ensure mobile phones get live updates
+  // Network-First: Always bypass browser HTTP cache to ensure mobile phones get live icons/updates
   event.respondWith(
-    fetch(event.request)
+    (event.request.mode === 'navigate'
+      ? fetch(event.request)
+      : fetch(event.request.url, { cache: 'no-store' })
+    )
       .then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200 && event.request.method === 'GET') {
           const responseToCache = networkResponse.clone();
